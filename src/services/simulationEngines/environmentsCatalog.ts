@@ -562,6 +562,39 @@ export const ENVIRONMENTS_CATALOG: EnvironmentMetadata[] = [
       { id: 'downlinkSignalDbm', label: 'Telemetry Link Strength', unit: 'dBm' },
     ],
   },
+  {
+    id: 'disaster_management',
+    name: 'Disaster Management Twin',
+    group: 'advanced',
+    groupLabel: 'Disaster Management',
+    tagline: 'Emergency operations, disaster shelters, backup power & rescue logistics',
+    shortDescription:
+      'Coordinate multi-agency Emergency Operations Centres, resilient community shelters, emergency access corridors, backup power/water grids, and rapid public warning systems.',
+    accentColor: '#D85D65',
+    badgeColor: 'bg-rose-50 text-rose-700 border-rose-200',
+    previewIcon: 'ShieldAlert',
+    experimentsCount: 6,
+    geographicLocation: {
+      name: 'Sendai Emergency Operations District',
+      region: 'Tohoku, Japan',
+      lat: 38.2682,
+      lng: 140.8694,
+    },
+    keyComponents: [
+      'Emergency Operations Centre (EOC)',
+      'Resilient Disaster Shelter Complex',
+      'Emergency Access Road Corridor',
+      'Backup Microgrid & Water Cisterns',
+      'Public Warning Sirens & SatCom',
+      'Triage Medical Stabilization Pods',
+    ],
+    primaryMetrics: [
+      { id: 'shelterCapacityUsed', label: 'Shelter Occupancy', unit: '%' },
+      { id: 'backupPowerHours', label: 'EOC Power Reserve', unit: 'hrs' },
+      { id: 'corridorClearance', label: 'Access Corridor Status', unit: '%' },
+      { id: 'commsUptime', label: 'SatCom Dispatch Uptime', unit: '%' },
+    ],
+  },
 ];
 
 // Helper to look up environment metadata

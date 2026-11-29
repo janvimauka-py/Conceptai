@@ -23,7 +23,31 @@ export type TwinEnvironmentId =
   // Group 5: Advanced Infrastructure
   | 'hospital_facility'
   | 'infrastructure_bridge'
-  | 'space_mission';
+  | 'space_mission'
+  | 'disaster_management';
+
+export type InfrastructureCategoryId =
+  | 'all'
+  | 'urban_city'
+  | 'university_campus'
+  | 'space_systems'
+  | 'hospital_healthcare'
+  | 'industrial_systems'
+  | 'transport_systems'
+  | 'energy_systems'
+  | 'agriculture_food'
+  | 'water_wastewater'
+  | 'telecom_datacenter'
+  | 'environmental_protection'
+  | 'disaster_management';
+
+export type DataProvenance = 'REAL' | 'ESTIMATED' | 'SIMULATED' | 'HYPOTHETICAL';
+
+export type HumanImpactStage = 'NORMAL' | 'EVENT' | 'IMPACT' | 'RESPONSE' | 'SOLUTION';
+
+export type HumanCharacterStatus = 'normal' | 'attention' | 'critical' | 'improved';
+
+export type QualityPreset = 'low' | 'standard' | 'high';
 
 export type EnvironmentGroupId =
   | 'all'
@@ -274,3 +298,102 @@ export interface CustomWorldSpec {
   parameters: Record<string, number>;
   createdTimestamp: number;
 }
+
+// ----------------------------------------------------------------------------
+// Human-Centered Digital Twin Simulation Platform Types (Phases 1-11)
+// ----------------------------------------------------------------------------
+export interface ExternalDataSourceInfo {
+  sourceName: string;
+  geographicCoverage: string;
+  lastUpdatedIso: string;
+  dataType: string;
+  provenance: DataProvenance;
+  limitations: string;
+}
+
+export interface HumanCharacterSpec {
+  id: string;
+  label: string;
+  role: string;
+  roleType:
+    | 'patient_general'
+    | 'patient_monitored'
+    | 'patient_icu'
+    | 'patient_mobility'
+    | 'doctor'
+    | 'nurse'
+    | 'technician'
+    | 'engineer'
+    | 'student'
+    | 'teacher'
+    | 'astronaut'
+    | 'worker'
+    | 'resident'
+    | 'responder';
+  locationLabel: string;
+  floorIndex: number; // 0=ground, 1=upper, -1=underground/basement
+  position: [number, number, number];
+  targetPosition?: [number, number, number]; // Optional destination for live response movement
+  facingYaw?: number; // Radians rotation around Y
+  scale?: number; // Default 1.0 = ~1.78m human height
+  status: HumanCharacterStatus;
+  statusLabel: string;
+  situation: string;
+  staffResponse?: string;
+  recommendedSolution?: string;
+  affectedSystems: string[];
+  supportAvailable: string;
+  animationMode: 'idle' | 'walk' | 'sit' | 'work' | 'bed' | 'assist' | 'evacuate';
+}
+
+export interface InteriorFloorSpec {
+  floorNumber: number;
+  label: string;
+  rooms: string[];
+  cameraPosition: [number, number, number];
+  cameraTarget: [number, number, number];
+}
+
+export interface EngineeringEventOption {
+  id: string;
+  title: string;
+  category: string;
+  shortDescription: string;
+  provenance: DataProvenance;
+  initialParameters: Record<string, any>;
+}
+
+export interface EngineeringSolutionSpec {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  whatChangesIn3D: string;
+  limitations: string;
+}
+
+export interface EngineeringAnalysisReport {
+  event: string;
+  cause: string;
+  affectedInfrastructure: string[];
+  physicalImpact: string;
+  humanImpactSummary: string;
+  severity: 'Normal' | 'Moderate' | 'High' | 'Critical';
+  severityExplanation: string;
+  engineeringSolution: string;
+  limitations: string;
+  beforeAfterSummary: {
+    beforeMetricLabel: string;
+    beforeValue: string;
+    afterValue: string;
+    netChangeExplanation: string;
+  };
+  calculatedMetrics: Array<{
+    label: string;
+    value: string;
+    formulaUsed?: string;
+    provenance: DataProvenance;
+  }>;
+  assumptions: string[];
+}
+

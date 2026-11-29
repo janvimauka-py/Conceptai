@@ -36,6 +36,17 @@ export interface QuizHistoryRecord {
   completedAt: string;
 }
 
+export interface TwinSimulationRecord {
+  id: string;
+  environmentId: string;
+  environmentName: string;
+  eventId: string;
+  solutionsApplied: string[];
+  severity: string;
+  summaryNote: string;
+  savedAt: string;
+}
+
 export interface AnalyticsSummary {
   totalAttempted: number;
   totalCorrect: number;

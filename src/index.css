@@ -4,8 +4,8 @@
 
 @layer base {
   body {
-    background-color: #F4F5FA;
-    color: #17213B;
+    background-color: #F1F3F6;
+    color: #22283A;
     font-family: 'Plus Jakarta Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -13,74 +13,49 @@
   }
 }
 
-/* Custom modern scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #EDF0F8;
+  background: #E8EBF0;
   border-radius: 6px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #BCC3D4;
   border-radius: 6px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #8062D9;
+  background: #526FC4;
 }
 
-/* Premium Glassmorphic utilities */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  box-shadow: 0 10px 30px -5px rgba(23, 33, 59, 0.06);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow: 0 4px 18px -3px rgba(34, 40, 58, 0.06);
 }
 
 .glass-panel-subtle {
-  background: rgba(255, 255, 255, 0.65);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
 }
 
 .glass-panel-dark {
-  background: rgba(23, 33, 59, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(34, 40, 58, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   color: #FFFFFF;
 }
 
-.gradient-mesh {
-  background-image: 
-    radial-gradient(at 10% 20%, rgba(57, 120, 232, 0.08) 0px, transparent 50%),
-    radial-gradient(at 90% 10%, rgba(128, 98, 217, 0.08) 0px, transparent 50%),
-    radial-gradient(at 80% 80%, rgba(34, 198, 214, 0.08) 0px, transparent 50%),
-    radial-gradient(at 20% 90%, rgba(255, 147, 107, 0.08) 0px, transparent 50%);
-}
-
-.shimmer-badge {
-  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.6) 50%, rgba(255,255,255,0) 100%);
-  background-size: 200% 100%;
-  animation: shimmer 3s infinite;
-}
-
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
-@keyframes float-slow {
-  0%, 100% { transform: translateY(0px) rotate(0deg); }
-  50% { transform: translateY(-8px) rotate(1deg); }
-}
-
-.animate-float-slow {
-  animation: float-slow 6s ease-in-out infinite;
+.chalkboard-mode {
+  background-color: #1E232A;
+  color: #E2E8F0;
 }

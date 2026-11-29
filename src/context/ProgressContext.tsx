@@ -1,5 +1,11 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { AnalyticsSummary, DailyChallengeStatus, UserLearningGoal, QuizHistoryRecord } from '../types/progress';
+import {
+  AnalyticsSummary,
+  DailyChallengeStatus,
+  UserLearningGoal,
+  QuizHistoryRecord,
+  TwinSimulationRecord,
+} from '../types/progress';
 import { PuzzleAttemptRecord, PuzzleCategory, DifficultyLevel } from '../types/puzzles';
 import { useAuth } from './AuthContext';
 import {
@@ -13,14 +19,20 @@ import {
   saveLocalCompletedQuestionId,
   getLocalQuizHistory,
   saveLocalQuizHistory,
+  getLocalTwinSimulations,
+  saveLocalTwinSimulation,
 } from '../services/supabaseClient';
 
 interface ProgressContextType {
   analytics: AnalyticsSummary;
   goals: UserLearningGoal;
   dailyStatus: DailyChallengeStatus;
+  twinSimulations: TwinSimulationRecord[];
   recordAttempt: (attempt: Omit<PuzzleAttemptRecord, 'id' | 'completedAt'>) => Promise<void>;
   recordQuizCompletion: (quiz: Omit<QuizHistoryRecord, 'id' | 'completedAt'>) => Promise<void>;
+  recordTwinSimulation: (
+    sim: Omit<TwinSimulationRecord, 'id' | 'savedAt'>
+  ) => Promise<void>;
   updateGoals: (newGoals: Partial<UserLearningGoal>) => Promise<void>;
   markDailyItemCompleted: (type: 'logical' | 'technical' | 'math') => Promise<void>;
   refreshStats: () => Promise<void>;
@@ -60,6 +72,9 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const { user } = useAuth();
   const [analytics, setAnalytics] = useState<AnalyticsSummary>(defaultAnalytics);
   const [goals, setGoals] = useState<UserLearningGoal>(getLocalGuestGoals());
+  const [twinSimulations, setTwinSimulations] = useState<TwinSimulationRecord[]>(() =>
+    getLocalTwinSimulations()
+  );
   const [dailyStatus, setDailyStatus] = useState<DailyChallengeStatus>({
     date: new Date().toISOString().split('T')[0],
     logicalPuzzleCompleted: false,
@@ -255,6 +270,34 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     await refreshStats();
   };
 
+  const recordTwinSimulation = async (
+    sim: Omit<TwinSimulationRecord, 'id' | 'savedAt'>
+  ) => {
+    const fullRecord: TwinSimulationRecord = {
+      ...sim,
+      id: 'twin-' + Date.now(),
+      savedAt: new Date().toISOString(),
+    };
+    saveLocalTwinSimulation(fullRecord);
+    setTwinSimulations(getLocalTwinSimulations());
+
+    if (user && !user.isGuest && isSupabaseConfigured && supabase) {
+      try {
+        await supabase.from('twin_simulations').insert({
+          user_id: user.id,
+          environment_id: fullRecord.environmentId,
+          environment_name: fullRecord.environmentName,
+          event_id: fullRecord.eventId,
+          solutions_applied: fullRecord.solutionsApplied,
+          severity: fullRecord.severity,
+          summary_note: fullRecord.summaryNote,
+        });
+      } catch (err) {
+        console.warn('Supabase twin_simulations save fallback to localStorage:', err);
+      }
+    }
+  };
+
   const updateGoals = async (newGoals: Partial<UserLearningGoal>) => {
     const updated = { ...goals, ...newGoals };
     setGoals(updated);
@@ -280,8 +323,10 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         analytics,
         goals,
         dailyStatus,
+        twinSimulations,
         recordAttempt,
         recordQuizCompletion,
+        recordTwinSimulation,
         updateGoals,
         markDailyItemCompleted,
         refreshStats,

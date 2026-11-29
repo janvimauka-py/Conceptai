@@ -36,7 +36,7 @@ export const WorldCreatorModal: React.FC<WorldCreatorModalProps> = ({
     setError(null);
 
     try {
-      const res = await fetch('http://localhost:3001/api/create-world', {
+      const res = await fetch('/api/create-world', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: text }),

@@ -3,8 +3,14 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Html, Stars } from '@react-three/drei';
 import * as THREE from 'three';
 import { ENVIRONMENTS_CATALOG } from '../../../services/simulationEngines/environmentsCatalog';
+import {
+  getCategoryForEnvironment,
+  HUB_IMPLEMENTATION_STAGE,
+} from '../../../services/simulationEngines/infrastructureLibrary';
 import { EnvironmentMetadata, TwinEnvironmentId } from '../../../types/digitalTwin';
 import { getEarthTextures } from '../../../utils/earthTextures';
+import { DataProvenanceBadge } from '../../common/DataProvenanceBadge';
+import { WebGLErrorBoundary } from '../engine/WebGLErrorBoundary';
 import {
   Globe,
   MapPin,
@@ -315,12 +321,12 @@ export const WorldExplorerGlobe: React.FC<WorldExplorerGlobeProps> = ({
         {/* Category Filter Pills */}
         <div className="flex flex-wrap items-center gap-1.5 bg-white/5 p-1.5 rounded-2xl border border-white/10">
           {[
-            { id: 'all', label: 'All 16 Regions' },
+            { id: 'all', label: `All ${ENVIRONMENTS_CATALOG.length} Regions` },
             { id: 'urban', label: 'Urban' },
             { id: 'industry', label: 'Industry' },
             { id: 'transportation', label: 'Transit' },
-            { id: 'energy', label: 'Energy' },
-            { id: 'advanced', label: 'Infra' },
+            { id: 'energy', label: 'Energy & Env' },
+            { id: 'advanced', label: 'Health / Space / EOC' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -341,35 +347,37 @@ export const WorldExplorerGlobe: React.FC<WorldExplorerGlobeProps> = ({
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[480px]">
         {/* Left 8 Columns: Realistic 3D Globe */}
         <div className="lg:col-span-8 h-[400px] md:h-[490px] rounded-2xl bg-[#070D1D] border border-white/15 relative overflow-hidden">
-          <Canvas
-            camera={{ position: [0, 1.4, 5.8], fov: 42 }}
-            gl={{ antialias: true, alpha: true }}
-          >
-            <ambientLight intensity={0.75} />
-            <directionalLight position={[8, 6, 8]} intensity={2.1} color="#FFFDF5" />
-            <pointLight position={[-10, -4, -6]} intensity={0.45} color="#3978E8" />
-            <Stars radius={50} depth={30} count={1600} factor={2.5} fade speed={0.4} />
+          <WebGLErrorBoundary environmentName="3D Earth Globe">
+            <Canvas
+              camera={{ position: [0, 1.4, 5.8], fov: 42 }}
+              gl={{ antialias: true, alpha: true }}
+            >
+              <ambientLight intensity={0.75} />
+              <directionalLight position={[8, 6, 8]} intensity={2.1} color="#FFFDF5" />
+              <pointLight position={[-10, -4, -6]} intensity={0.45} color="#3978E8" />
+              <Stars radius={50} depth={30} count={1600} factor={2.5} fade speed={0.4} />
 
-            <RealisticEarthMesh
-              selectedEnv={selectedEnv}
-              onSelect={(env) => {
-                setSelectedEnv(env);
-                setAutoRotate(false);
-              }}
-              locations={filteredLocations}
-              hazardLayer={hazardLayer}
-              autoRotate={autoRotate}
-            />
+              <RealisticEarthMesh
+                selectedEnv={selectedEnv}
+                onSelect={(env) => {
+                  setSelectedEnv(env);
+                  setAutoRotate(false);
+                }}
+                locations={filteredLocations}
+                hazardLayer={hazardLayer}
+                autoRotate={autoRotate}
+              />
 
-            <OrbitControls
-              enablePan={false}
-              minDistance={3.3}
-              maxDistance={8.0}
-              rotateSpeed={0.55}
-              zoomSpeed={0.8}
-              onStart={() => setAutoRotate(false)}
-            />
-          </Canvas>
+              <OrbitControls
+                enablePan={false}
+                minDistance={3.3}
+                maxDistance={8.0}
+                rotateSpeed={0.55}
+                zoomSpeed={0.8}
+                onStart={() => setAutoRotate(false)}
+              />
+            </Canvas>
+          </WebGLErrorBoundary>
 
           {/* Top Left Layer Overlay Selector */}
           <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 bg-black/55 backdrop-blur-md p-1.5 rounded-xl border border-white/15">
@@ -418,7 +426,7 @@ export const WorldExplorerGlobe: React.FC<WorldExplorerGlobeProps> = ({
           {selectedEnv && hazardProfile ? (
             <div className="h-full rounded-2xl bg-white/5 backdrop-blur-md border border-white/15 p-5 flex flex-col justify-between space-y-4 shadow-soft-lg">
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span
                     className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border"
                     style={{
@@ -427,21 +435,30 @@ export const WorldExplorerGlobe: React.FC<WorldExplorerGlobeProps> = ({
                       backgroundColor: `${selectedEnv.accentColor}15`,
                     }}
                   >
-                    {selectedEnv.groupLabel}
+                    Cat {getCategoryForEnvironment(selectedEnv.id).code} • {getCategoryForEnvironment(selectedEnv.id).shortLabel}
                   </span>
-                  <div className="flex items-center space-x-1 text-slate-300 text-xs font-mono">
-                    <MapPin className="w-3 h-3 text-coralOrange" />
-                    <span>
-                      {selectedEnv.geographicLocation.lat.toFixed(1)}°,{' '}
-                      {selectedEnv.geographicLocation.lng.toFixed(1)}°
-                    </span>
-                  </div>
+                  <DataProvenanceBadge
+                    type={getCategoryForEnvironment(selectedEnv.id).defaultProvenance}
+                    compact
+                  />
                 </div>
 
                 <div>
-                  <h3 className="text-xl font-black text-white">{selectedEnv.name}</h3>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xl font-black text-white">{selectedEnv.name}</h3>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-mono text-slate-300">
+                      <MapPin className="w-3 h-3 text-coralOrange" />
+                      {selectedEnv.geographicLocation.lat.toFixed(1)}°, {selectedEnv.geographicLocation.lng.toFixed(1)}°
+                    </span>
+                  </div>
                   <p className="text-xs text-aquaCyan font-semibold mt-0.5">
                     {selectedEnv.geographicLocation.name} ({selectedEnv.geographicLocation.region})
+                  </p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">
+                    Illustrative regional engineering model anchored to real coordinates.{' '}
+                    {HUB_IMPLEMENTATION_STAGE[selectedEnv.id] === 'ready'
+                      ? 'Full 3D twin ready.'
+                      : 'Human-centered full upgrade in progress.'}
                   </p>
                 </div>
 

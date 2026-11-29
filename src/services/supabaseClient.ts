@@ -100,3 +100,16 @@ export function getLocalGuestGoals() {
 export function saveLocalGuestGoals(goals: any) {
   localStorage.setItem(GUEST_GOALS_KEY, JSON.stringify(goals));
 }
+
+const GUEST_TWIN_SIMS_KEY = 'conceptai_guest_twin_simulations';
+
+export function getLocalTwinSimulations(): any[] {
+  const saved = localStorage.getItem(GUEST_TWIN_SIMS_KEY);
+  return saved ? JSON.parse(saved) : [];
+}
+
+export function saveLocalTwinSimulation(record: any) {
+  const list = getLocalTwinSimulations();
+  list.unshift(record);
+  localStorage.setItem(GUEST_TWIN_SIMS_KEY, JSON.stringify(list.slice(0, 50)));
+}

@@ -95,3 +95,21 @@ ON public.daily_challenges FOR ALL USING (auth.uid() = user_id);
 
 CREATE POLICY "Users can manage user goals" 
 ON public.user_goals FOR ALL USING (auth.uid() = user_id);
+
+-- 6. Digital Twin Simulation Experiments & Engineering Solution Records
+CREATE TABLE IF NOT EXISTS public.twin_simulations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES auth.users ON DELETE CASCADE NOT NULL,
+  environment_id TEXT NOT NULL,
+  environment_name TEXT NOT NULL,
+  event_id TEXT NOT NULL,
+  solutions_applied JSONB DEFAULT '[]'::jsonb,
+  severity TEXT NOT NULL,
+  summary_note TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.twin_simulations ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can manage their twin simulations"
+ON public.twin_simulations FOR ALL USING (auth.uid() = user_id);

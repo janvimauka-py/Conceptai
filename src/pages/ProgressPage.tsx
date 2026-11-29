@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 export const ProgressPage: React.FC = () => {
-  const { analytics, goals, updateGoals } = useProgress();
+  const { analytics, goals, updateGoals, twinSimulations } = useProgress();
   const [editingGoals, setEditingGoals] = useState(false);
   const [goalInputs, setGoalInputs] = useState({
     logical: goals.logicalQuestionsTarget,
@@ -338,6 +338,53 @@ export const ProgressPage: React.FC = () => {
                     {q.percentage}%
                   </span>
                 </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Digital Twin Lab Saved Experiments & Engineering Interventions */}
+      <div className="bg-white rounded-card-lg p-6 shadow-soft border border-white/60 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-bold text-base text-conceptText">
+              Digital Twin Lab: Saved Infrastructure Experiments
+            </h3>
+            <p className="text-[11px] text-conceptText-muted">
+              Tracks explored environments, saved scenarios, and applied engineering solutions. Achievements require saving solved engineering interventions.
+            </p>
+          </div>
+          <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-studioPrimary/10 text-studioPrimary">
+            {twinSimulations.length} Saved Simulation{twinSimulations.length === 1 ? '' : 's'}
+          </span>
+        </div>
+
+        {twinSimulations.length === 0 ? (
+          <p className="text-xs text-conceptText-muted p-4 bg-conceptBg rounded-xl text-center">
+            No Digital Twin simulations saved yet. Open an infrastructure twin, click Show Analysis, apply an engineering solution, and click Save Simulation.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {twinSimulations.map((sim) => (
+              <div
+                key={sim.id}
+                className="p-3.5 rounded-xl bg-conceptBg border border-gray-100 text-xs text-conceptText flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-conceptText">{sim.environmentName}</span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-gray-200">
+                      {sim.solutionsApplied.length} Solution(s) Applied
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-conceptText-muted mt-0.5">
+                    Event: {sim.eventId} • Outcome: {sim.summaryNote}
+                  </p>
+                </div>
+                <span className="text-[10px] font-mono text-conceptText-muted">
+                  {sim.savedAt.split('T')[0]}
+                </span>
               </div>
             ))}
           </div>

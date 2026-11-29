@@ -10,6 +10,7 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3001;
 const GROK_API_KEY = process.env.GROK_API_KEY || '';
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 
 app.use(cors());
 app.use(express.json());
@@ -593,6 +594,187 @@ app.post('/api/create-world', async (req, res) => {
   };
 
   return res.json({ world: customWorld });
+});
+
+// ----------------------------------------------------------------------------
+// GET: Real-World Weather Data via Open-Meteo (Public, Keyless, Labeled REAL)
+// ----------------------------------------------------------------------------
+app.get('/api/external-weather', async (req, res) => {
+  const lat = Number(req.query.lat);
+  const lng = Number(req.query.lng);
+  const region = String(req.query.region || 'Selected Coordinates');
+
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    return res.status(400).json({ error: 'Valid numeric lat and lng query parameters are required.' });
+  }
+
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,precipitation,wind_speed_10m`;
+    const response = await fetch(url);
+    if (!response.ok) {
+      return res.status(502).json({
+        error: `Open-Meteo returned HTTP ${response.status}. Live regional weather unavailable.`,
+      });
+    }
+    const data = await response.json();
+    const cur = data.current || {};
+
+    return res.json({
+      weather: {
+        temperatureC: cur.temperature_2m ?? null,
+        precipitationMM: cur.precipitation ?? null,
+        windSpeedKmh: cur.wind_speed_10m ?? null,
+        observedAtIso: cur.time || new Date().toISOString(),
+      },
+      sourceInfo: {
+        sourceName: 'Open-Meteo Real-Time Weather API',
+        geographicCoverage: `${region} (${lat.toFixed(2)}, ${lng.toFixed(2)})`,
+        lastUpdatedIso: cur.time || new Date().toISOString(),
+        dataType: 'Surface Air Temp (2m), Precipitation Rate, Wind Speed (10m)',
+        provenance: 'REAL',
+        limitations:
+          'Gridded meteorological model output (~11 km resolution); does not measure localized street microclimates or indoor HVAC sensors.',
+      },
+    });
+  } catch (err: any) {
+    return res.status(502).json({
+      error: `Unable to reach Open-Meteo API (${err.message || 'network failure'}). Real data not simulated.`,
+    });
+  }
+});
+
+// ----------------------------------------------------------------------------
+// GET: Real-World Natural Events via NASA EONET (Public, Keyless, Labeled REAL)
+// ----------------------------------------------------------------------------
+app.get('/api/nasa-events', async (_req, res) => {
+  try {
+    const response = await fetch('https://eonet.gsfc.nasa.gov/api/v3/events?limit=5&status=open');
+    if (!response.ok) {
+      return res.status(502).json({
+        error: `NASA EONET returned HTTP ${response.status}.`,
+      });
+    }
+    const data = await response.json();
+    const events = (data.events || []).slice(0, 5).map((ev: any) => ({
+      id: ev.id,
+      title: ev.title,
+      category: ev.categories?.[0]?.title || 'Earth Event',
+      date: ev.geometry?.[0]?.date || new Date().toISOString(),
+    }));
+
+    return res.json({
+      events,
+      sourceInfo: {
+        sourceName: 'NASA EONET Earth Observatory Natural Event Tracker',
+        geographicCoverage: 'Global Earth Observation',
+        lastUpdatedIso: new Date().toISOString(),
+        dataType: 'Public Natural Hazard Event Feed (Wildfires, Storms, Volcanoes, Floods)',
+        provenance: 'REAL',
+        limitations:
+          'Curated Earth observatory event catalog; not a real-time street-level emergency dispatch system.',
+      },
+    });
+  } catch (err: any) {
+    return res.status(502).json({
+      error: `Unable to fetch NASA EONET feed (${err.message || 'network error'}).`,
+    });
+  }
+});
+
+// ----------------------------------------------------------------------------
+// POST: Structured AI Engineering Analysis (Gemini / Grok Backend Proxy)
+// ----------------------------------------------------------------------------
+const EngineeringAIResponseSchema = z.object({
+  observedInformation: z.string(),
+  calculatedResults: z.string(),
+  simulatedEffects: z.string(),
+  hypotheticalHumanImpact: z.string(),
+  engineeringInterpretation: z.string(),
+  proposedSolution: z.string(),
+  limitations: z.string(),
+});
+
+app.post('/api/engineering-analysis', async (req, res) => {
+  const { environmentName, question, report, currentState } = req.body;
+  if (!question || typeof question !== 'string' || question.trim().length < 3) {
+    return res.status(400).json({ error: 'Please enter a valid engineering question.' });
+  }
+
+  const prompt = `You are a rigorous, honest Digital Twin Civil & Systems Engineering Analyst.
+Infrastructure Environment: ${environmentName || 'Unknown'}
+Active Event / Simulation Report: ${JSON.stringify(report || {})}
+State Snapshot: ${JSON.stringify(currentState || {})}
+User Question: "${question}"
+
+Strictly ground every sentence in the supplied simulation data and never invent real-world measurements or casualty numbers.
+Return ONLY valid JSON adhering exactly to these 7 string fields:
+{
+  "observedInformation": "facts observed in external real data or current scene state",
+  "calculatedResults": "numbers calculated by the model equations (such as Q, PSI, runtime min, temp)",
+  "simulatedEffects": "3D behavior changes produced by the simulation engine",
+  "hypotheticalHumanImpact": "illustrative fictional impact on people using the facility",
+  "engineeringInterpretation": "why the infrastructure responded this way physically",
+  "proposedSolution": "practical engineering remediation",
+  "limitations": "explicit model simplifications and remaining risks"
+}`;
+
+  if (GEMINI_API_KEY && !GEMINI_API_KEY.includes('your-gemini')) {
+    try {
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+        GEMINI_API_KEY
+      )}`;
+      const gRes = await fetch(geminiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.2, responseMimeType: 'application/json' },
+        }),
+      });
+      if (gRes.ok) {
+        const gData = await gRes.json();
+        const rawText = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const parsed = EngineeringAIResponseSchema.parse(
+          JSON.parse(rawText.replace(/```json/g, '').replace(/```/g, '').trim())
+        );
+        return res.json({ analysis: parsed, provider: 'gemini' });
+      }
+    } catch (err) {
+      console.warn('Gemini engineering analysis request failed:', err);
+    }
+  }
+
+  if (GROK_API_KEY && (GROK_API_KEY.startsWith('xai-') || GROK_API_KEY.startsWith('grok_'))) {
+    try {
+      const xRes = await fetch('https://api.x.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${GROK_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: 'grok-beta',
+          messages: [{ role: 'user', content: prompt }],
+          temperature: 0.2,
+        }),
+      });
+      if (xRes.ok) {
+        const xData = await xRes.json();
+        const rawText = xData.choices?.[0]?.message?.content || '{}';
+        const parsed = EngineeringAIResponseSchema.parse(
+          JSON.parse(rawText.replace(/```json/g, '').replace(/```/g, '').trim())
+        );
+        return res.json({ analysis: parsed, provider: 'grok' });
+      }
+    } catch (err) {
+      console.warn('Grok engineering analysis request failed:', err);
+    }
+  }
+
+  return res.status(503).json({
+    error:
+      'Live AI Engineering Analysis is currently unconfigured or remote API key was rejected. Add a valid server-side GEMINI_API_KEY (or working GROK_API_KEY) in .env and restart the backend server. Deterministic simulation calculations above remain fully active.',
+  });
 });
 
 app.listen(PORT, () => {

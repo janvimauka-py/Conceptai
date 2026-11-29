@@ -7,8 +7,8 @@ import {
   Box,
   Boxes,
   Building2,
-  Factory,
-  Server,
+  HeartPulse,
+  GraduationCap,
   TrendingUp,
   Target,
   Sparkles,
@@ -184,15 +184,15 @@ export const HomeDashboardSections: React.FC<HomeDashboardSectionsProps> = ({
             <div className="flex items-center space-x-2">
               <Boxes className="w-5 h-5 text-cyan-600" />
               <div>
-                <h3 className="font-bold text-base text-conceptText">Digital Twin Simulation Lab</h3>
-                <p className="text-[11px] text-conceptText-muted">Interactive 3D physics, real-time sensor telemetry & What-If testing</p>
+                <h3 className="font-bold text-base text-conceptText">Global Digital Twin Simulation Platform</h3>
+                <p className="text-[11px] text-conceptText-muted">17 infrastructure twins with interior & underground X-ray, human impact & engineering solutions</p>
               </div>
             </div>
             <button
               onClick={() => onNavigate('digital_twin_lab')}
               className="text-xs font-bold text-cyan-700 hover:underline flex items-center space-x-1"
             >
-              <span>Launch Lab</span>
+              <span>Explore 17 Hubs</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -200,55 +200,55 @@ export const HomeDashboardSections: React.FC<HomeDashboardSectionsProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div
               onClick={() => onNavigate('digital_twin_lab')}
-              className="p-3.5 rounded-2xl bg-cyan-50/50 hover:bg-cyan-50 border border-cyan-200/60 transition-all cursor-pointer group"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <span className="p-1.5 rounded-lg bg-cyan-600 text-white">
-                  <Building2 className="w-4 h-4" />
-                </span>
-                <span className="text-[10px] font-bold text-cyan-700 uppercase">Urban Grid</span>
-              </div>
-              <h4 className="text-xs font-bold text-conceptText group-hover:text-cyan-700 transition-colors">
-                Smart City Twin
-              </h4>
-              <p className="text-[11px] text-conceptText-muted mt-1 line-clamp-2">
-                Traffic lights, solar microgrid, water network & AQI sensor telemetry.
-              </p>
-            </div>
-
-            <div
-              onClick={() => onNavigate('digital_twin_lab')}
               className="p-3.5 rounded-2xl bg-indigo-50/50 hover:bg-indigo-50 border border-indigo-200/60 transition-all cursor-pointer group"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="p-1.5 rounded-lg bg-indigo-600 text-white">
-                  <Factory className="w-4 h-4" />
+                <span className="p-1.5 rounded-lg bg-[#526FC4] text-white">
+                  <HeartPulse className="w-4 h-4" />
                 </span>
-                <span className="text-[10px] font-bold text-indigo-700 uppercase">Industry 4.0</span>
+                <span className="text-[10px] font-bold text-[#526FC4] uppercase">Flagship · ICU</span>
               </div>
-              <h4 className="text-xs font-bold text-conceptText group-hover:text-indigo-700 transition-colors">
-                Smart Factory Twin
+              <h4 className="text-xs font-bold text-conceptText group-hover:text-[#526FC4] transition-colors">
+                Hospital & ICU Twin
               </h4>
               <p className="text-[11px] text-conceptText-muted mt-1 line-clamp-2">
-                Conveyors, robotic arms, CNC spindle telemetry & optical inspection.
+                Floor 2 ICU, backup UPS & diesel cascade, patient impact & microgrid fixes.
               </p>
             </div>
 
             <div
               onClick={() => onNavigate('digital_twin_lab')}
-              className="p-3.5 rounded-2xl bg-sky-50/50 hover:bg-sky-50 border border-sky-200/60 transition-all cursor-pointer group"
+              className="p-3.5 rounded-2xl bg-cyan-50/50 hover:bg-cyan-50 border border-cyan-200/60 transition-all cursor-pointer group"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="p-1.5 rounded-lg bg-sky-600 text-white">
-                  <Server className="w-4 h-4" />
+                <span className="p-1.5 rounded-lg bg-[#70BFC1] text-white">
+                  <GraduationCap className="w-4 h-4" />
                 </span>
-                <span className="text-[10px] font-bold text-sky-700 uppercase">Cloud Infra</span>
+                <span className="text-[10px] font-bold text-cyan-700 uppercase">Campus · Hydrology</span>
               </div>
-              <h4 className="text-xs font-bold text-conceptText group-hover:text-sky-700 transition-colors">
-                Data Center Twin
+              <h4 className="text-xs font-bold text-conceptText group-hover:text-cyan-700 transition-colors">
+                University Campus Twin
               </h4>
               <p className="text-[11px] text-conceptText-muted mt-1 line-clamp-2">
-                Server racks, CRAC chilled cooling loops, PDU power & PUE metrics.
+                AI & robotics labs, basement drainage, student safety & sponge-campus fixes.
+              </p>
+            </div>
+
+            <div
+              onClick={() => onNavigate('digital_twin_lab')}
+              className="p-3.5 rounded-2xl bg-emerald-50/50 hover:bg-emerald-50 border border-emerald-200/60 transition-all cursor-pointer group"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="p-1.5 rounded-lg bg-[#319B70] text-white">
+                  <Building2 className="w-4 h-4" />
+                </span>
+                <span className="text-[10px] font-bold text-emerald-700 uppercase">Urban District</span>
+              </div>
+              <h4 className="text-xs font-bold text-conceptText group-hover:text-emerald-700 transition-colors">
+                Smart City Twin
+              </h4>
+              <p className="text-[11px] text-conceptText-muted mt-1 line-clamp-2">
+                Subsurface mains, Rational Q runoff, traffic grid, hospital & school zones.
               </p>
             </div>
           </div>
