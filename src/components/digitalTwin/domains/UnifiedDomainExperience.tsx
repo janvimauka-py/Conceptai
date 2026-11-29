@@ -24,6 +24,7 @@ import { EngineeringSolutionsPanel } from '../engine/EngineeringSolutionsPanel';
 import { BeforeAfterCompareView, ComparisonMetricRow } from '../comparison/BeforeAfterCompareView';
 import { Domain3DCanvas } from './Domain3DScenes';
 import { ObjectInspectionModal } from '../shared/ObjectInspectionModal';
+import { UniversalProblemSolutionPanel } from '../engine/UniversalProblemSolutionPanel';
 
 interface UnifiedDomainExperienceProps {
   environmentId: ManagedDomainEnvId;
@@ -180,6 +181,19 @@ export const UnifiedDomainExperience: React.FC<UnifiedDomainExperienceProps> = (
         onOpenSolutions={() => setActiveDrawer('solutions')}
         qualityPreset={qualityPreset}
         reducedMotion={reducedMotion}
+      />
+
+      {/* Universal Problem -> Explanation -> Solution System */}
+      <UniversalProblemSolutionPanel
+        environmentId={environmentId}
+        currentEventId={simState.eventId}
+        onSelectEvent={handleSelectEvent}
+        appliedSolutions={simState.appliedSolutions}
+        onApplySolution={handleToggleSolution}
+        onOpenHumanImpact={() => {
+          setHighlightAffected(true);
+          setActiveDrawer('human_impact');
+        }}
       />
 
       {activeDrawer === 'human_impact' && (

@@ -207,3 +207,119 @@ function getFallbackClientStoryboard(topic: string, style = 'cartoon', level = '
 
   return StoryboardSchema.parse(raw);
 }
+
+// ----------------------------------------------------------------------------
+// ConceptAI: Gemini-Powered Concept Exploration Interface & API Client
+// ----------------------------------------------------------------------------
+export interface ConceptExplanation {
+  topic: string;
+  simpleExplanation: string;
+  importantConcepts: Array<{
+    title: string;
+    explanation: string;
+    icon?: string;
+  }>;
+  realWorldApplications: Array<{
+    title: string;
+    description: string;
+  }>;
+  diagram: {
+    type: 'flowchart' | 'sequence' | 'architecture' | 'steps';
+    title: string;
+    content: string;
+    caption: string;
+  };
+  matchedEnvironment?: {
+    id: string;
+    name: string;
+    relevance: string;
+    suggestedEventId?: string;
+  };
+  interactive3DConcept?: {
+    modelType: string;
+    title: string;
+    description: string;
+  };
+  followUpQuestions: string[];
+}
+
+export async function exploreConceptAPI(
+  topic: string
+): Promise<{ concept: ConceptExplanation; provider: string }> {
+  try {
+    const res = await fetch('/api/gemini-concept', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic }),
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      if (data.concept) {
+        return data;
+      }
+    }
+  } catch (err) {
+    console.warn('Backend concept exploration request failed, using local engine:', err);
+  }
+
+  // Graceful fallback if backend is unreachable
+  const cleanTitle = topic.charAt(0).toUpperCase() + topic.slice(1);
+  return {
+    concept: {
+      topic: cleanTitle,
+      simpleExplanation: `${cleanTitle} is a physical and engineering system that transforms energy and states according to conservation principles. It coordinates inputs, components, and automated feedback loops to deliver reliable operation.`,
+      importantConcepts: [
+        {
+          title: 'System Invariants & Operating State',
+          explanation: 'Core physical parameters that must be maintained to ensure stable and safe operation.',
+          icon: 'Gauge',
+        },
+        {
+          title: 'Energy & Work Transformation',
+          explanation: 'Converts primary energy into mechanical, electrical, or chemical work with high efficiency.',
+          icon: 'Zap',
+        },
+        {
+          title: 'Protective Safety & Isolation',
+          explanation: 'Automated interlocks and thermal dissipation mechanisms that prevent cascading failure.',
+          icon: 'Shield',
+        },
+      ],
+      realWorldApplications: [
+        {
+          title: 'Industrial & Urban Infrastructure',
+          description: 'Deployed across smart grids, transport corridors, and modern civil facilities.',
+        },
+        {
+          title: 'Digital Twin Telemetry & Control',
+          description: 'Monitored with continuous sensor telemetry for real-time failure prediction.',
+        },
+      ],
+      diagram: {
+        type: 'flowchart',
+        title: `${cleanTitle} Architecture`,
+        content: `graph LR\n  In[Input Demand / Sensors] --> Core[Core Operating Subsystem]\n  Core --> Out[Output Delivery]\n  Out -.->|Feedback Loop| Safe[Safety & Rebalancing Subsystem]\n  Safe -.-> In`,
+        caption: 'Feedback-regulated operating loop.',
+      },
+      matchedEnvironment: {
+        id: 'smart_city',
+        name: 'Smart City Twin',
+        relevance: 'Explore metropolitan systems, infrastructure grids, and simulation events.',
+        suggestedEventId: 'heavy_rainfall',
+      },
+      interactive3DConcept: {
+        modelType: 'generic_orbit',
+        title: '3D System Model',
+        description: 'Interactive 3D representation demonstrating balance, components, and real-time state feedback.',
+      },
+      followUpQuestions: [
+        `How is ${cleanTitle} protected against power failures?`,
+        `What sensor measurements are most critical for this system?`,
+        `How do civil and systems engineers optimize this design?`,
+        `What happens when peak capacity is exceeded?`,
+      ],
+    },
+    provider: 'local_fallback',
+  };
+}

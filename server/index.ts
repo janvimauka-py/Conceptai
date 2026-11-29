@@ -682,6 +682,573 @@ app.get('/api/nasa-events', async (_req, res) => {
 });
 
 // ----------------------------------------------------------------------------
+// POST: Gemini-Powered Concept Exploration Endpoint
+// ----------------------------------------------------------------------------
+const ConceptResponseSchema = z.object({
+  topic: z.string(),
+  simpleExplanation: z.string(),
+  importantConcepts: z.array(
+    z.object({
+      title: z.string(),
+      explanation: z.string(),
+      icon: z.string().optional(),
+    })
+  ),
+  realWorldApplications: z.array(
+    z.object({
+      title: z.string(),
+      description: z.string(),
+    })
+  ),
+  diagram: z.object({
+    type: z.enum(['flowchart', 'sequence', 'architecture', 'steps']),
+    title: z.string(),
+    content: z.string(),
+    caption: z.string(),
+  }),
+  matchedEnvironment: z
+    .object({
+      id: z.string(),
+      name: z.string(),
+      relevance: z.string(),
+      suggestedEventId: z.string().optional(),
+    })
+    .optional(),
+  interactive3DConcept: z
+    .object({
+      modelType: z.string(),
+      title: z.string(),
+      description: z.string(),
+    })
+    .optional(),
+  followUpQuestions: z.array(z.string()),
+});
+
+function getCuratedConceptResponse(topic: string) {
+  const t = topic.toLowerCase();
+
+  if (t.includes('nuclear') || t.includes('reactor')) {
+    return {
+      topic: 'How Does a Nuclear Power Plant Work?',
+      simpleExplanation:
+        'A nuclear power plant splits uranium atoms inside a reinforced reactor core (nuclear fission). This releases enormous heat that boils water into high-pressure steam, which spins a massive turbine connected to an electrical generator to produce clean, continuous electricity.',
+      importantConcepts: [
+        {
+          title: 'Nuclear Fission',
+          explanation: 'Uranium-235 atoms absorb a neutron and split into smaller nuclei, releasing immense thermal energy and additional neutrons in a controlled chain reaction.',
+          icon: 'Atom',
+        },
+        {
+          title: 'Control Rods & Coolant',
+          explanation: 'Cadmium or boron rods absorb excess neutrons to regulate the reaction speed, while pressurized water removes heat to prevent core overheating.',
+          icon: 'Shield',
+        },
+        {
+          title: 'Steam Turbine & Generator',
+          explanation: 'The thermal energy heats water into high-velocity steam that spins turbine blades at 3,000 RPM, inducing electromagnetic voltage in the electrical grid.',
+          icon: 'Zap',
+        },
+        {
+          title: 'Cooling Towers & Condensation',
+          explanation: 'Steam is condensed back into liquid water using heat exchangers and cooling towers, creating a zero-carbon closed-loop thermodynamic cycle.',
+          icon: 'Droplets',
+        },
+      ],
+      realWorldApplications: [
+        { title: 'Zero-Emission Baseload Grid Power', description: 'Supplies uninterrupted carbon-free electricity to industrial cities and regional smart grids 24/7.' },
+        { title: 'Medical Radioisotope Production', description: 'Produces technetium-99m and cobalt-60 used globally in cancer radiation therapies and diagnostics.' },
+        { title: 'Naval Nuclear Propulsion', description: 'Powers aircraft carriers and submarines for up to 25 years without refueling.' },
+      ],
+      diagram: {
+        type: 'flowchart' as const,
+        title: 'Nuclear Thermal-to-Electric Energy Flow',
+        content: `graph LR\n  A[Reactor Core / Fission] -->|Pressurized Heat| B[Steam Generator]\n  B -->|High-Pressure Steam| C[Turbine Blades Spin]\n  C -->|Shaft Work| D[Generator / 50Hz Grid]\n  C -->|Exhaust Steam| E[Condenser & Cooling Tower]\n  E -->|Recycled Water| B`,
+        caption: 'Closed-loop thermodynamic Rankine cycle converting atomic fission to electrical current.',
+      },
+      matchedEnvironment: {
+        id: 'renewable_energy',
+        name: 'Renewable Energy & Grid Dispatch Twin',
+        relevance: 'Explore how large-scale baseload generation feeds high-voltage substations, BESS storage, and urban grids.',
+        suggestedEventId: 'grid_frequency_drop',
+      },
+      interactive3DConcept: {
+        modelType: 'nuclear_reactor',
+        title: '3D Interactive Reactor Core & Turbine',
+        description: 'Rotate and inspect the fuel assembly rod containment vessel, primary coolant loop, and high-speed generator turbine.',
+      },
+      followUpQuestions: [
+        'How do nuclear plants prevent catastrophic meltdowns during a blackout?',
+        'What is the difference between nuclear fission and nuclear fusion?',
+        'How is spent nuclear fuel safely stored and recycled?',
+        'Can small modular reactors (SMRs) be deployed closer to cities?',
+      ],
+    };
+  }
+
+  if (t.includes('quantum') || t.includes('qubit')) {
+    return {
+      topic: 'How Does Quantum Computing Work?',
+      simpleExplanation:
+        'Unlike classical computers that process information in binary bits (0 or 1), quantum computers use qubits. Through quantum superposition and entanglement, qubits can represent combinations of 0 and 1 simultaneously, solving certain complex mathematical calculations exponentially faster.',
+      importantConcepts: [
+        {
+          title: 'Superposition',
+          explanation: 'A qubit can exist in a linear combination of states |0⟩ and |1⟩ until measured, allowing parallel exploration of huge solution spaces.',
+          icon: 'Cpu',
+        },
+        {
+          title: 'Quantum Entanglement',
+          explanation: 'Two or more qubits become fundamentally linked such that the quantum state of one instantly dictates the state of another, regardless of physical separation.',
+          icon: 'Network',
+        },
+        {
+          title: 'Cryogenic Dilution Refrigerators',
+          explanation: 'Superconducting qubits must be cooled to near absolute zero (-273.14°C or 15 millikelvin) to prevent ambient thermal noise from causing decoherence.',
+          icon: 'Thermometer',
+        },
+        {
+          title: 'Quantum Interference & Algorithms',
+          explanation: 'Algorithms like Shor and Grover amplify the probability of correct answers while cancelling out incorrect paths via destructive interference.',
+          icon: 'Layers',
+        },
+      ],
+      realWorldApplications: [
+        { title: 'Molecular Simulation & Drug Discovery', description: 'Simulates complex molecular protein folding and chemical catalysts for curing diseases.' },
+        { title: 'Supply Chain & Route Optimization', description: 'Solves complex traveling-salesperson and grid load routing problems with millions of variables in seconds.' },
+        { title: 'Post-Quantum Cryptography', description: 'Tests quantum-resilient lattice cryptography to protect future global financial transactions.' },
+      ],
+      diagram: {
+        type: 'flowchart' as const,
+        title: 'Classical Bits vs Quantum Qubit Processing',
+        content: `graph TD\n  subgraph Classical\n    CB[Classical Bit: 0 OR 1] --> CD[Sequential Binary Logic Gates] --> CR[Deterministic 1-bit Result]\n  end\n  subgraph Quantum\n    QB[Qubit: α|0⟩ + β|1⟩ Superposition] --> QE[Entangled Multi-Qubit Gates] --> QI[Interference Filters False States] --> QR[High-Probability Optimal Solution]\n  end`,
+        caption: 'Qubits leverage continuous phase and superposition spaces rather than discrete binary gates.',
+      },
+      matchedEnvironment: {
+        id: 'data_center',
+        name: 'Data Center & Telecom Twin',
+        relevance: 'Inspect cryogenic cooling requirements, server racks, and high-throughput optical interconnects.',
+        suggestedEventId: 'cooling_failure',
+      },
+      interactive3DConcept: {
+        modelType: 'quantum_qubit',
+        title: '3D Bloch Sphere & Superconducting Qubit',
+        description: 'Rotate the Bloch sphere showing quantum state vector vectors, superposition angles, and magnetic cryo-shielding.',
+      },
+      followUpQuestions: [
+        'What is quantum decoherence and why is it difficult to prevent?',
+        'Can quantum computers break all modern internet encryption?',
+        'How does quantum key distribution (QKD) provide unbreakable communication?',
+        'What are the differences between superconducting qubits and trapped-ion qubits?',
+      ],
+    };
+  }
+
+  if (t.includes('rain') || t.includes('flood') || t.includes('waterlog')) {
+    return {
+      topic: 'How Does Rainfall Affect a City and Its Infrastructure?',
+      simpleExplanation:
+        'When heavy rain falls on urban environments, impervious surfaces like asphalt and concrete prevent water from infiltrating into the soil. Unless engineered stormwater drainage, retention basins, and bioswales absorb the peak runoff (Q = C·I·A), water rapidly accumulates, flooding streets, stranding traffic, and overwhelming sewage systems.',
+      importantConcepts: [
+        {
+          title: 'Impervious Surface Runoff',
+          explanation: 'Paved surfaces have a runoff coefficient C ≈ 0.90, causing 90% of rainwater to rush immediately toward storm drains rather than soaking into soil.',
+          icon: 'Droplets',
+        },
+        {
+          title: 'Peak Discharge (Rational Method: Q = C·I·A)',
+          explanation: 'Civil engineers calculate stormwater volume using rainfall intensity (I) and catchment area (A) to size culverts and underground culvert pipes.',
+          icon: 'Calculator',
+        },
+        {
+          title: 'Urban Flash Waterlogging',
+          explanation: 'When rainfall rate exceeds pipe hydraulic gravity capacity, manholes surcharge and back up, flooding roadway underpasses and building basements.',
+          icon: 'AlertTriangle',
+        },
+        {
+          title: 'Sponge City Engineering & Retention',
+          explanation: 'Permeable pavements, subterranean retention reservoirs, and vegetative bioswales slow peak surge waves and naturally filter stormwater.',
+          icon: 'Shield',
+        },
+      ],
+      realWorldApplications: [
+        { title: 'Smart Stormwater Sump Pumping', description: 'Automated telemetry pumps pump stormwater into rivers before highway underpasses submerge.' },
+        { title: 'Tokyo G-Cans Underground Cathedral', description: 'Massive subterranean tunnels and jet turbines that divert metropolitan flood surges safely to Edo River.' },
+        { title: 'Flood Risk Zoning & Real-Time Alerting', description: 'Digital twin sensors warn emergency response dispatchers and direct drivers away from waterlogged streets.' },
+      ],
+      diagram: {
+        type: 'flowchart' as const,
+        title: 'Urban Hydrology: Rainfall to City Inundation',
+        content: `graph TD\n  A[Precipitation > 50 mm/hr] --> B[Impervious Road / Concrete Roofs]\n  B -->|Runoff Coeff C=0.90| C[Stormwater Gravity Drains]\n  C -->|Pipe Capacity Exceeded| D[Street Waterlogging & Underpass Flooding]\n  D --> E[Traffic Gridlock & Basement Electrical Hazard]\n  C -->|Engineering Mitigation: Retention Basins| F[Controlled Pumping & Aquifer Recharge]`,
+        caption: 'The hydraulic consequence of urban rainfall without sufficient retention capacity.',
+      },
+      matchedEnvironment: {
+        id: 'smart_city',
+        name: 'Smart City Twin',
+        relevance: 'Directly simulate heavy rainfall, watch storm runoff depth increase in 3D, and deploy sustainable retention basins.',
+        suggestedEventId: 'heavy_rainfall',
+      },
+      interactive3DConcept: {
+        modelType: 'city_rain',
+        title: '3D Urban Rainfall & Drainage Simulator',
+        description: 'Observe dynamic falling rain particles, street pooling water accumulation, and underground drainage culverts.',
+      },
+      followUpQuestions: [
+        'How does a "Sponge City" concept transform urban architecture?',
+        'Why do subway stations and flyover tunnels experience extreme flooding first?',
+        'How do smart sensors detect sewer blockages before heavy rainfall arrives?',
+        'What happens when floodwaters infiltrate high-voltage city electrical substations?',
+      ],
+    };
+  }
+
+  if (t.includes('electric vehicle') || t.includes(' ev') || t.includes('ev ') || t.includes('battery vehicle')) {
+    return {
+      topic: 'How Does an Electric Vehicle (EV) Work?',
+      simpleExplanation:
+        'An Electric Vehicle replaces the internal combustion engine and fuel tank with a high-voltage lithium-ion battery pack, an inverter, and electric traction motors. The inverter transforms battery direct current (DC) into variable-frequency alternating current (AC) to spin the motor with instant torque and zero tailpipe emissions.',
+      importantConcepts: [
+        {
+          title: '800V Lithium-Ion Battery Pack',
+          explanation: 'Hundreds of individual battery cells connected in series and parallel, managed by an intelligent Battery Management System (BMS) for safety and cell balancing.',
+          icon: 'BatteryCharging',
+        },
+        {
+          title: 'Power Inverter & Frequency Drive',
+          explanation: 'Silicon Carbide (SiC) semiconductors convert DC stored in the battery into precise 3-phase AC power to command motor speed and direction.',
+          icon: 'Zap',
+        },
+        {
+          title: 'Permanent Magnet Synchronous Motor',
+          explanation: 'Electromagnets in the stator create a rotating magnetic field that turns the rotor, delivering 100% maximum torque from 0 RPM instantly.',
+          icon: 'Gauge',
+        },
+        {
+          title: 'Regenerative Braking',
+          explanation: 'When slowing down, the electric motor reverses into an electric generator, recapturing kinetic energy and recharging the battery pack.',
+          icon: 'RotateCw',
+        },
+      ],
+      realWorldApplications: [
+        { title: 'Zero Tailpipe Urban Transit', description: 'Eliminates NOx and particulate emissions in dense city centers, improving metropolitan air quality.' },
+        { title: 'Vehicle-to-Grid (V2G) Energy Storage', description: 'Parked electric cars feed stored battery energy back into city microgrids during peak evening demand.' },
+        { title: 'Extreme Powertrain Efficiency', description: 'Converts >85% of electrical grid energy to wheel movement, compared to only ~20% for gasoline engines.' },
+      ],
+      diagram: {
+        type: 'flowchart' as const,
+        title: 'Electric Vehicle Energy & Powertrain Architecture',
+        content: `graph LR\n  A[800V DC Battery Pack] -->|High-Voltage DC| B[SiC Traction Inverter]\n  B -->|3-Phase AC Variable Wave| C[Electric Traction Motor]\n  C -->|Single-Speed Reduction Gearbox| D[Drive Wheels]\n  D -.->|Deceleration / Regen Braking| C\n  C -.->|Reverse Induced Current| B\n  B -.->|Recharge Energy| A`,
+        caption: 'Closed-loop bidirectional energy flow between battery pack, power electronics, and traction motor.',
+      },
+      matchedEnvironment: {
+        id: 'automotive_ev',
+        name: 'Automotive EV & Charging Hub Twin',
+        relevance: 'Explore 800V fast-charging dispensers, battery thermal runaway interlocks, and automated vehicle assembly lines.',
+        suggestedEventId: 'battery_overheat',
+      },
+      interactive3DConcept: {
+        modelType: 'ev_powertrain',
+        title: '3D EV Chassis, Battery Skateboard & Motor',
+        description: 'Inspect the skateboard chassis battery modules, front/rear electric drive units, and liquid thermal cooling plates.',
+      },
+      followUpQuestions: [
+        'How does liquid thermal cooling protect EV batteries during 350kW ultra-fast charging?',
+        'What is the difference between AC Level 2 charging and DC Fast Charging?',
+        'How does regenerative braking extend brake pad life and driving range?',
+        'What advancements are solid-state batteries bringing to EV range and safety?',
+      ],
+    };
+  }
+
+  if (t.includes('black hole') || t.includes('singularity') || t.includes('event horizon')) {
+    return {
+      topic: 'How Do Black Holes Form and Function?',
+      simpleExplanation:
+        'A black hole is an immense concentration of mass packed into an infinitesimally tiny volume where gravitational pull is so powerful that nothing—not even light—can escape past its boundary, known as the Event Horizon. They form when massive dying stars collapse under their own gravity at the end of their nuclear lifecycle.',
+      importantConcepts: [
+        {
+          title: 'Event Horizon (Schwarzschild Radius)',
+          explanation: 'The point of no return where the escape velocity equals the speed of light: R_s = 2GM/c². Anything crossing this spherical perimeter is forever trapped.',
+          icon: 'CircleDot',
+        },
+        {
+          title: 'Gravitational Singularity',
+          explanation: 'At the mathematical center, matter is compressed to infinite density and zero volume, where current general relativity equations break down.',
+          icon: 'Sparkles',
+        },
+        {
+          title: 'Accretion Disk & Relativistic Jets',
+          explanation: 'Infalling gas and matter spiral around the black hole at near light speed, generating extreme frictional temperatures and emitting brilliant X-rays.',
+          icon: 'Flame',
+        },
+        {
+          title: 'Gravitational Time Dilation',
+          explanation: 'Severe spacetime curvature slows down time relative to distant observers; an object falling toward the horizon appears to freeze from the outside.',
+          icon: 'Clock',
+        },
+      ],
+      realWorldApplications: [
+        { title: 'Gravitational Wave Astronomy (LIGO)', description: 'Detects ripples in spacetime produced by binary black hole collisions billions of light-years away.' },
+        { title: 'Event Horizon Telescope (EHT)', description: 'Used planetary-scale radio interferometry to capture humanity’s first real images of M87* and Sagittarius A*.' },
+        { title: 'Testing General Relativity', description: 'Provides the universe’s most extreme gravitational laboratory to probe quantum gravity physics.' },
+      ],
+      diagram: {
+        type: 'flowchart' as const,
+        title: 'Anatomy of a Spinning Kerr Black Hole',
+        content: `graph TD\n  A[Infalling Plasma & Stellar Gas] --> B[Blazing Superheated Accretion Disk]\n  B --> C[Ergosphere: Spacetime Frame Dragging]\n  C --> D[Event Horizon: Speed of Light Escape Threshold]\n  D --> E[Gravitational Singularity: Infinite Spacetime Curvature]\n  C -->|Magnetic Relativistic Beams| F[Bipolar Relativistic Jets]`,
+        caption: 'Cross-section of a supermassive black hole showing spacetime dragging and photon sphere.',
+      },
+      matchedEnvironment: {
+        id: 'space_mission',
+        name: 'Space Mission & Orbital Station Twin',
+        relevance: 'Explore deep-space orbital dynamics, relativistic astrophysics, and astronaut life support in extreme environments.',
+        suggestedEventId: 'nav_drift',
+      },
+      interactive3DConcept: {
+        modelType: 'black_hole',
+        title: '3D Relativistic Accretion Disk & Event Horizon',
+        description: 'Rotate and view gravitational lensing effects, warped photon rings, and relativistic light deflection in 3D.',
+      },
+      followUpQuestions: [
+        'What is Hawking Radiation and do black holes eventually evaporate?',
+        'What would a human astronaut actually experience when crossing the Event Horizon?',
+        'How does frame-dragging twist spacetime around a rotating Kerr black hole?',
+        'How do supermassive black holes regulate star formation in galaxies?',
+      ],
+    };
+  }
+
+  if (t.includes('heart') || t.includes('cardiac') || t.includes('blood circulat')) {
+    return {
+      topic: 'How Does the Human Heart Function as a Biological Pump?',
+      simpleExplanation:
+        'The human heart is a muscular four-chambered electromechanical pump that beats approximately 100,000 times a day. It orchestrates two synchronized circulatory loops: the right side pumps deoxygenated blood to the lungs to absorb oxygen, while the left side propels oxygen-rich blood through the aorta to nourish the entire body.',
+      importantConcepts: [
+        {
+          title: 'Four Muscular Chambers',
+          explanation: 'Two upper atria receive returning blood, while two thick muscular ventricles contract forcefully to pump blood outward into arteries.',
+          icon: 'Heart',
+        },
+        {
+          title: 'Sinoatrial (SA) Node: Biological Pacemaker',
+          explanation: 'Specialized cardiac cells generate spontaneous electrical impulses that sweep across heart muscle, coordinating rhythmic atrial and ventricular contractions.',
+          icon: 'Zap',
+        },
+        {
+          title: 'One-Way Heart Valves',
+          explanation: 'Tricuspid, Pulmonary, Mitral, and Aortic valves open and snap shut under pressure gradients, preventing any backward regurgitation of blood.',
+          icon: 'Shield',
+        },
+        {
+          title: 'Dual Circulatory Loops',
+          explanation: 'Pulmonary circulation exchanges CO2 for O2 in the lungs; Systemic circulation delivers oxygenated blood and nutrients to brain and tissues.',
+          icon: 'Activity',
+        },
+      ],
+      realWorldApplications: [
+        { title: 'Artificial Cardiac Pacemakers', description: 'Implantable microelectronic devices that deliver electrical pulses when the natural SA node malfunctions.' },
+        { title: 'Echocardiography & 3D Hemodynamics', description: 'Ultrasound Doppler imaging that maps valve velocities and myocardial strain in clinical cardiology.' },
+        { title: 'Ventricular Assist Devices (LVAD)', description: 'Mechanical rotary blood pumps implanted to support failing hearts awaiting transplant.' },
+      ],
+      diagram: {
+        type: 'flowchart' as const,
+        title: 'Dual-Loop Blood Circulation Pathway',
+        content: `graph LR\n  Body[Body Tissues] -->|Deoxygenated Blood| RA[Right Atrium]\n  RA -->|Tricuspid Valve| RV[Right Ventricle]\n  RV -->|Pulmonary Artery| Lungs[Lungs: Oxygen Pick-up]\n  Lungs -->|Oxygenated Blood| LA[Left Atrium]\n  LA -->|Mitral Valve| LV[Left Ventricle / High Pressure]\n  LV -->|Aorta| Body`,
+        caption: 'Synchronized electromechanical flow through right pulmonary and left systemic circuits.',
+      },
+      matchedEnvironment: {
+        id: 'hospital_facility',
+        name: 'Hospital Facility & Clinical ICU Twin',
+        relevance: 'Inspect real-time ECG monitors, cardiac patient beds, clinical telemetry, and emergency oxygen systems.',
+        suggestedEventId: 'power_failure',
+      },
+      interactive3DConcept: {
+        modelType: 'human_heart',
+        title: '3D Pulsating Human Heart & Chamber Flow',
+        description: 'Examine muscular ventricular contractions, one-way valve leaflets, and synchronized electrical wave propagation.',
+      },
+      followUpQuestions: [
+        'How does an Electrocardiogram (ECG/EKG) translate cardiac electrical depolarization?',
+        'What causes a myocardial infarction (heart attack) in coronary arteries?',
+        'How does regular cardiovascular exercise remodel heart muscle and stroke volume?',
+        'How do medical ventilators support cardiac output during acute ICU trauma?',
+      ],
+    };
+  }
+
+  // Dynamic Intelligent Fallback for Any Scientific / Engineering Topic
+  const cleanTitle = topic.charAt(0).toUpperCase() + topic.slice(1);
+  return {
+    topic: `Engineering Analysis: ${cleanTitle}`,
+    simpleExplanation: `${cleanTitle} operates as a coordinated physical and logical system governed by fundamental engineering conservation laws. In modern technology, it integrates input variables, mechanical or computational processing stages, and feedback loops to achieve reliable real-world outcomes.`,
+    importantConcepts: [
+      {
+        title: 'System Invariants & Inputs',
+        explanation: `Underlying physical or data variables must remain within defined operating boundaries to guarantee stability and prevent degradation.`,
+        icon: 'Gauge',
+      },
+      {
+        title: 'State Transformation & Processing',
+        explanation: `Converts energy, mass, or information from one state into another using mechanical actuators, electronic circuits, or algorithmic pipelines.`,
+        icon: 'Cpu',
+      },
+      {
+        title: 'Thermal & Structural Dissipation',
+        explanation: `Any active physical mechanism produces entropy and heat that must be balanced through cooling systems and structural damping.`,
+        icon: 'Thermometer',
+      },
+      {
+        title: 'Redundancy & Fail-Safe Controls',
+        explanation: `Engineers deploy backup subsystems and automated safety interlocks to safely isolate anomalies and protect human operators.`,
+        icon: 'Shield',
+      },
+    ],
+    realWorldApplications: [
+      { title: 'Autonomous Digital Twin Telemetry', description: 'Monitored continuously by IoT sensor streams to predict maintenance and prevent sudden failure.' },
+      { title: 'Critical Public Infrastructure', description: 'Directly impacts municipal power grids, high-speed transportation, and smart cities.' },
+      { title: 'Advanced Research & Automation', description: 'Enables high-precision manufacturing, scientific discovery, and automated systems.' },
+    ],
+    diagram: {
+      type: 'flowchart' as const,
+      title: `${cleanTitle} Operational System Architecture`,
+      content: `graph LR\n  Input[Operational Inputs & Sensor Telemetry] --> Process[Core Dynamic Mechanism / Logic]\n  Process --> Output[Controlled Target Output]\n  Output -.->|Feedback Telemetry| Safety[Safety Interlock & Rebalancing Bus]\n  Safety -.-> Input`,
+      caption: 'Dynamic feedback-controlled engineering state architecture.',
+    },
+    matchedEnvironment: {
+      id: 'smart_city',
+      name: 'Smart City Twin',
+      relevance: 'Explore how systems coordinate across infrastructure, power grids, and human populations.',
+      suggestedEventId: 'heavy_rainfall',
+    },
+    interactive3DConcept: {
+      modelType: 'generic_orbit',
+      title: '3D Dynamic System Model',
+      description: 'Interact with the 3D visual representation showing balance, component nodes, and real-time state feedback.',
+    },
+    followUpQuestions: [
+      `What are the most common points of failure in ${cleanTitle}?`,
+      `How do modern engineers model and simulate this before physical manufacturing?`,
+      `What safety regulations and standards govern this field internationally?`,
+      `How is artificial intelligence currently transforming ${cleanTitle}?`,
+    ],
+  };
+}
+
+app.post('/api/gemini-concept', async (req, res) => {
+  const { topic } = req.body;
+  if (!topic || typeof topic !== 'string' || topic.trim().length < 2) {
+    return res.status(400).json({ error: 'Please enter a valid concept or topic to explore.' });
+  }
+
+  const trimmedTopic = topic.trim();
+
+  // If Gemini API Key is configured, attempt real Google Gemini API call
+  if (GEMINI_API_KEY && !GEMINI_API_KEY.includes('your-gemini')) {
+    try {
+      const systemPrompt = `You are the Lead Scientific & Engineering Visual Architect for ConceptAI.
+Analyze the user's educational query: "${trimmedTopic}".
+Explain it with complete physical clarity, academic rigor, and beginner accessibility.
+
+Return ONLY valid JSON adhering exactly to this schema:
+{
+  "topic": "${trimmedTopic}",
+  "simpleExplanation": "Clear, engaging 2-3 sentence overview explaining what it is and how it functions",
+  "importantConcepts": [
+    {"title": "Key Concept 1", "explanation": "Clear explanation", "icon": "Atom/Cpu/Zap/Shield/Droplets/Gauge/Heart/Layers"},
+    {"title": "Key Concept 2", "explanation": "Clear explanation", "icon": "..."}
+  ],
+  "realWorldApplications": [
+    {"title": "Application 1", "description": "Practical impact in society/engineering"},
+    {"title": "Application 2", "description": "Practical impact in society/engineering"}
+  ],
+  "diagram": {
+    "type": "flowchart",
+    "title": "Diagram Title",
+    "content": "graph TD or graph LR valid Mermaid syntax showing the step-by-step energy/information/subsystem flow",
+    "caption": "Brief technical explanation of the diagram"
+  },
+  "matchedEnvironment": {
+    "id": "smart_city or hospital_facility or smart_university or smart_factory or data_center or mining_facility or automotive_ev or airport_hub or railway_network or ocean_port or smart_agriculture or renewable_energy or water_management or earth_climate or infrastructure_bridge or space_mission or disaster_management",
+    "name": "Matching Digital Twin Name",
+    "relevance": "Why this 3D Digital Twin allows you to explore this concept interactively",
+    "suggestedEventId": "suggested event id"
+  },
+  "interactive3DConcept": {
+    "modelType": "nuclear_reactor or quantum_qubit or city_rain or ev_powertrain or black_hole or human_heart or generic_orbit",
+    "title": "Title of the 3D model",
+    "description": "What users can inspect and rotate in 3D"
+  },
+  "followUpQuestions": [
+    "Engaging follow up question 1",
+    "Engaging follow up question 2",
+    "Engaging follow up question 3",
+    "Engaging follow up question 4"
+  ]
+}`;
+
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+        GEMINI_API_KEY
+      )}`;
+      const gRes = await fetch(geminiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: systemPrompt }] }],
+          generationConfig: { temperature: 0.3, responseMimeType: 'application/json' },
+        }),
+      });
+
+      if (gRes.ok) {
+        const gData = await gRes.json();
+        const rawText = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const parsed = ConceptResponseSchema.parse(
+          JSON.parse(rawText.replace(/```json/g, '').replace(/```/g, '').trim())
+        );
+        return res.json({ concept: parsed, provider: 'gemini' });
+      }
+    } catch (err) {
+      console.warn('Gemini concept generation request notice:', err);
+    }
+  }
+
+  // If Grok API key is configured, fallback to Grok
+  if (GROK_API_KEY && (GROK_API_KEY.startsWith('xai-') || GROK_API_KEY.startsWith('grok_'))) {
+    try {
+      const systemPrompt = `You are the Lead Scientific & Engineering Visual Architect for ConceptAI.
+Analyze the user's educational query: "${trimmedTopic}".
+Return ONLY valid JSON with keys: topic, simpleExplanation, importantConcepts (array of {title, explanation, icon}), realWorldApplications (array of {title, description}), diagram ({type: 'flowchart', title, content: 'graph TD...', caption}), matchedEnvironment, interactive3DConcept, followUpQuestions (array of 4 strings).`;
+
+      const xRes = await fetch('https://api.x.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${GROK_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: 'grok-beta',
+          messages: [{ role: 'user', content: systemPrompt }],
+          temperature: 0.3,
+        }),
+      });
+
+      if (xRes.ok) {
+        const xData = await xRes.json();
+        const rawText = xData.choices?.[0]?.message?.content || '{}';
+        const parsed = ConceptResponseSchema.parse(
+          JSON.parse(rawText.replace(/```json/g, '').replace(/```/g, '').trim())
+        );
+        return res.json({ concept: parsed, provider: 'grok' });
+      }
+    } catch (err) {
+      console.warn('Grok concept generation notice:', err);
+    }
+  }
+
+  // Curated scientifically verified Knowledge Base Engine
+  const curated = getCuratedConceptResponse(trimmedTopic);
+  return res.json({ concept: curated, provider: 'knowledge_engine' });
+});
+
+// ----------------------------------------------------------------------------
 // POST: Structured AI Engineering Analysis (Gemini / Grok Backend Proxy)
 // ----------------------------------------------------------------------------
 const EngineeringAIResponseSchema = z.object({

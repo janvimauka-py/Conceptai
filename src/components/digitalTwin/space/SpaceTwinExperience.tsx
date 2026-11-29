@@ -25,6 +25,7 @@ import { EngineeringSolutionsPanel } from '../engine/EngineeringSolutionsPanel';
 import { BeforeAfterCompareView, ComparisonMetricRow } from '../comparison/BeforeAfterCompareView';
 import { SpaceTwinCanvas } from './SpaceTwinCanvas';
 import { ObjectInspectionModal } from '../shared/ObjectInspectionModal';
+import { UniversalProblemSolutionPanel } from '../engine/UniversalProblemSolutionPanel';
 
 interface SpaceTwinExperienceProps {
   onSelectEnvironment: (env: TwinEnvironmentId) => void;
@@ -190,6 +191,19 @@ export const SpaceTwinExperience: React.FC<SpaceTwinExperienceProps> = ({
         onOpenSolutions={() => setActiveDrawer('solutions')}
         qualityPreset={qualityPreset}
         reducedMotion={reducedMotion}
+      />
+
+      {/* Universal Real-World Problems -> Explanations -> Solutions System */}
+      <UniversalProblemSolutionPanel
+        environmentId="space_mission"
+        currentEventId={simState.eventId}
+        onSelectEvent={handleSelectEvent}
+        appliedSolutions={simState.appliedSolutions}
+        onApplySolution={handleToggleSolution}
+        onOpenHumanImpact={() => {
+          setHighlightAffected(true);
+          setActiveDrawer('human_impact');
+        }}
       />
 
       {activeDrawer === 'human_impact' && (

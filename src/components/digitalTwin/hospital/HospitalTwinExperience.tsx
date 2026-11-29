@@ -25,6 +25,7 @@ import { EngineeringSolutionsPanel } from '../engine/EngineeringSolutionsPanel';
 import { BeforeAfterCompareView, ComparisonMetricRow } from '../comparison/BeforeAfterCompareView';
 import { HospitalTwinCanvas } from './HospitalTwinCanvas';
 import { ObjectInspectionModal } from '../shared/ObjectInspectionModal';
+import { UniversalProblemSolutionPanel } from '../engine/UniversalProblemSolutionPanel';
 
 interface HospitalTwinExperienceProps {
   onSelectEnvironment: (env: TwinEnvironmentId) => void;
@@ -233,6 +234,19 @@ export const HospitalTwinExperience: React.FC<HospitalTwinExperienceProps> = ({
         onOpenSolutions={() => setActiveDrawer('solutions')}
         qualityPreset={qualityPreset}
         reducedMotion={reducedMotion}
+      />
+
+      {/* Universal Real-World Problems -> Explanations -> Solutions System */}
+      <UniversalProblemSolutionPanel
+        environmentId="hospital_facility"
+        currentEventId={simState.eventId}
+        onSelectEvent={handleSelectEvent}
+        appliedSolutions={simState.appliedSolutions}
+        onApplySolution={handleToggleSolution}
+        onOpenHumanImpact={() => {
+          setHighlightAffected(true);
+          setActiveDrawer('human_impact');
+        }}
       />
 
       {/* Contextual Workspace Drawer: Human Impact / Analysis / Solutions / Before-After */}

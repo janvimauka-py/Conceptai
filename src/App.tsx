@@ -14,10 +14,12 @@ import { QuizModal } from './components/modals/QuizModal';
 import { ShareModal } from './components/modals/ShareModal';
 import { AuthModal } from './components/modals/AuthModal';
 import { ErrorRetryModal } from './components/modals/ErrorRetryModal';
-import { Box, Sparkles, Heart } from 'lucide-react';
+import { TwinEnvironmentId } from './types/digitalTwin';
+import { Box } from 'lucide-react';
 
 const AppContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>('home');
+  const [activeTwinEnv, setActiveTwinEnv] = useState<TwinEnvironmentId | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [errorModalOpen, setErrorModalOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -40,7 +42,10 @@ const AppContent: React.FC = () => {
     setShowShareModal,
   } = useLearning();
 
-  const handleSelectConceptPrompt = (prompt: string) => {
+  const handleSelectConceptPrompt = (_prompt: string, envId?: TwinEnvironmentId) => {
+    if (envId) {
+      setActiveTwinEnv(envId);
+    }
     setActiveTab('digital_twin_lab');
   };
 
@@ -55,7 +60,12 @@ const AppContent: React.FC = () => {
       {/* Top Navigation */}
       <Navbar
         activeTab={activeTab}
-        onSelectTab={(tab) => setActiveTab(tab)}
+        onSelectTab={(tab) => {
+          setActiveTab(tab);
+          if (tab !== 'digital_twin_lab') {
+            setActiveTwinEnv(null);
+          }
+        }}
         onOpenAuth={() => setAuthModalOpen(true)}
       />
 
@@ -68,7 +78,12 @@ const AppContent: React.FC = () => {
           />
         )}
         {activeTab === 'logic_arena' && <LogicArenaPage />}
-        {activeTab === 'digital_twin_lab' && <DigitalTwinLabPage />}
+        {activeTab === 'digital_twin_lab' && (
+          <DigitalTwinLabPage
+            initialEnvironment={activeTwinEnv}
+            onClearInitialEnvironment={() => setActiveTwinEnv(null)}
+          />
+        )}
         {activeTab === 'progress' && <ProgressPage />}
         {activeTab === 'profile' && <ProfilePage onOpenAuth={() => setAuthModalOpen(true)} />}
       </main>

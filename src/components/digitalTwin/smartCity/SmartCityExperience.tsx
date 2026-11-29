@@ -26,6 +26,7 @@ import { BeforeAfterCompareView, ComparisonMetricRow } from '../comparison/Befor
 import { SmartCityCanvas } from './SmartCityCanvas';
 import { SmartCityControls } from './SmartCityControls';
 import { ObjectInspectionModal } from '../shared/ObjectInspectionModal';
+import { UniversalProblemSolutionPanel } from '../engine/UniversalProblemSolutionPanel';
 
 interface SmartCityExperienceProps {
   onSelectEnvironment: (env: TwinEnvironmentId) => void;
@@ -467,6 +468,19 @@ export const SmartCityExperience: React.FC<SmartCityExperienceProps> = ({
         viewMode={viewMode}
         qualityPreset={qualityPreset}
         reducedMotion={reducedMotion}
+      />
+
+      {/* Universal Real-World Problems -> Explanations -> Solutions System */}
+      <UniversalProblemSolutionPanel
+        environmentId="smart_city"
+        currentEventId={selectedEventId}
+        onSelectEvent={handleSelectEvent}
+        appliedSolutions={cityState.deployedSolutions || []}
+        onApplySolution={handleToggleSolution}
+        onOpenHumanImpact={() => {
+          setHighlightAffected(true);
+          setActiveDrawer('human_impact');
+        }}
       />
 
       {showSliders && (

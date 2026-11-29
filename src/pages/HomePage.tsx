@@ -1,34 +1,20 @@
 import React from 'react';
-import { AIQuestionInput } from '../components/home/AIQuestionInput';
-import { HowItWorksCarousel } from '../components/home/HowItWorksCarousel';
-import { HomeDashboardSections } from '../components/home/HomeDashboardSections';
+import { MinimalAISearchExperience } from '../components/home/MinimalAISearchExperience';
 import { NavTab } from '../components/common/Navbar';
+import { TwinEnvironmentId } from '../types/digitalTwin';
 
 interface HomePageProps {
   onNavigate: (tab: NavTab) => void;
-  onSelectConceptPrompt: (prompt: string) => void;
+  onSelectConceptPrompt: (prompt: string, envId?: TwinEnvironmentId) => void;
 }
 
 export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectConceptPrompt }) => {
   return (
-    <div className="space-y-8 pb-12">
-      {/* AI Generative Search Hero */}
-      <AIQuestionInput
-        onStoryboardReady={() => {
-          // handled via context
-        }}
-      />
-
-      {/* 3-Slide "How It Works" Carousel */}
-      <HowItWorksCarousel />
-
-      {/* Main Home Dashboard: Daily Challenge, Continue, Recommendations */}
-      <HomeDashboardSections
+    <div className="pb-12">
+      {/* Minimal AI-Powered ConceptAI Experience */}
+      <MinimalAISearchExperience
         onNavigate={onNavigate}
-        onSelectConceptPrompt={(prompt) => {
-          onSelectConceptPrompt(prompt);
-          onNavigate('digital_twin_lab');
-        }}
+        onSelectConceptPrompt={onSelectConceptPrompt}
       />
     </div>
   );

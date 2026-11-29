@@ -1,146 +1,279 @@
 import React, { useState } from 'react';
-import { PuzzleCategory } from '../types/puzzles';
-import { BridgeCrossingPuzzle } from '../components/logicArena/BridgeCrossingPuzzle';
-import { WaterJugPuzzle } from '../components/logicArena/WaterJugPuzzle';
-import { RiverCrossingPuzzle } from '../components/logicArena/RiverCrossingPuzzle';
-import { SwitchBulbPuzzle } from '../components/logicArena/SwitchBulbPuzzle';
-import { CubeRotationPuzzle } from '../components/logicArena/CubeRotationPuzzle';
-import { NumberPatternPuzzle } from '../components/logicArena/NumberPatternPuzzle';
-import { CategoryQuizStudio } from '../components/logicArena/CategoryQuizStudio';
+import confetti from 'canvas-confetti';
 import {
-  Brain,
-  Hash,
-  Boxes,
+  ShoppingBag,
   Code2,
-  Calculator,
+  Clock,
+  Boxes,
+  Scale,
+  Brain,
+  Trophy,
+  Flame,
+  Target,
   Sparkles,
-  Ship,
-  Layers,
-  HelpCircle,
 } from 'lucide-react';
+import { ShopkeeperProfitLossPuzzle } from '../components/logicArena/puzzles/ShopkeeperProfitLossPuzzle';
+import { ABCCodingPuzzle } from '../components/logicArena/puzzles/ABCCodingPuzzle';
+import { ClockLogicPuzzle } from '../components/logicArena/puzzles/ClockLogicPuzzle';
+import { DiceLogicPuzzle } from '../components/logicArena/puzzles/DiceLogicPuzzle';
+import { MathObjectsPuzzle } from '../components/logicArena/puzzles/MathObjectsPuzzle';
+import { RealLifeDecisionPuzzle } from '../components/logicArena/puzzles/RealLifeDecisionPuzzle';
+
+type PuzzleUniverseId =
+  | 'shopkeeper'
+  | 'abc_coding'
+  | 'clock_logic'
+  | 'dice_logic'
+  | 'math_objects'
+  | 'real_life_decision';
+
+type Difficulty = 'easy' | 'medium' | 'hard';
+
+interface PuzzleWorldSpec {
+  id: PuzzleUniverseId;
+  title: string;
+  subtitle: string;
+  icon: React.ReactNode;
+  badgeColor: string;
+  accentColor: string;
+}
+
+const PUZZLE_WORLDS: PuzzleWorldSpec[] = [
+  {
+    id: 'shopkeeper',
+    title: '3D Shopkeeper',
+    subtitle: 'Profit, Loss & Transaction Reasoning',
+    icon: <ShoppingBag className="w-5 h-5" />,
+    badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
+    accentColor: 'from-amber-500 to-orange-600',
+  },
+  {
+    id: 'abc_coding',
+    title: 'ABC Coding Logic',
+    subtitle: 'Pattern Shifts, Ciphers & Matrices',
+    icon: <Code2 className="w-5 h-5" />,
+    badgeColor: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+    accentColor: 'from-indigo-500 to-purple-600',
+  },
+  {
+    id: 'clock_logic',
+    title: '3D Clock Logic',
+    subtitle: 'Hand Angles, Mirrors & Time Elapsed',
+    icon: <Clock className="w-5 h-5" />,
+    badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+    accentColor: 'from-emerald-500 to-teal-600',
+  },
+  {
+    id: 'dice_logic',
+    title: '3D Rotating Dice',
+    subtitle: 'Opposite Faces & Spatial Deduction',
+    icon: <Boxes className="w-5 h-5" />,
+    badgeColor: 'bg-purple-100 text-purple-800 border-purple-200',
+    accentColor: 'from-purple-500 to-pink-600',
+  },
+  {
+    id: 'math_objects',
+    title: 'Interactive Math Lab',
+    subtitle: 'Balance Scales, Ratios & Percentages',
+    icon: <Scale className="w-5 h-5" />,
+    badgeColor: 'bg-sky-100 text-sky-800 border-sky-200',
+    accentColor: 'from-sky-500 to-blue-600',
+  },
+  {
+    id: 'real_life_decision',
+    title: 'Real-Life Decisions',
+    subtitle: 'Emergency Allocations & Smart Routing',
+    icon: <Brain className="w-5 h-5" />,
+    badgeColor: 'bg-rose-100 text-rose-800 border-rose-200',
+    accentColor: 'from-rose-500 to-red-600',
+  },
+];
 
 export const LogicArenaPage: React.FC = () => {
-  const [selectedCategory, setSelectedCategory] = useState<PuzzleCategory>('logical_puzzles');
-  const [activeTabMode, setActiveTabMode] = useState<'3d_simulations' | 'dynamic_quiz'>('3d_simulations');
-  const [active3DPuzzle, setActive3DPuzzle] = useState<'water' | 'river' | 'bridge' | 'switch' | 'cube' | 'pattern'>('water');
+  const [activeWorld, setActiveWorld] = useState<PuzzleUniverseId>('shopkeeper');
+  const [difficulty, setDifficulty] = useState<Difficulty>('medium');
+  const [score, setScore] = useState(320);
+  const [solvedCount, setSolvedCount] = useState(6);
+  const [attemptCount, setAttemptCount] = useState(7);
+  const [streak, setStreak] = useState(5);
 
-  const categories: Array<{ id: PuzzleCategory; label: string; icon: React.ReactNode; desc: string }> = [
-    { id: 'logical_puzzles', label: 'Logical Puzzles', icon: <Boxes className="w-4 h-4" />, desc: 'River crossings, thermal switches, state machines' },
-    { id: 'number_patterns', label: 'Number Patterns', icon: <Hash className="w-4 h-4" />, desc: 'Sequences, missing numbers, mathematical logic' },
-    { id: 'spatial_reasoning', label: 'Spatial Reasoning', icon: <Boxes className="w-4 h-4" />, desc: '3D cube rotation, net folding, mirror symmetries' },
-    { id: 'algorithmic_thinking', label: 'Algorithmic Thinking', icon: <Code2 className="w-4 h-4" />, desc: 'Recursion trees, state complexity, loop invariants' },
-    { id: 'mathematical_logic', label: 'Mathematical Logic', icon: <Calculator className="w-4 h-4" />, desc: 'Probability, clocks, quantitative deduction' },
-    { id: 'verbal_reasoning', label: 'Verbal Reasoning', icon: <Brain className="w-4 h-4" />, desc: 'Syllogisms, blood relations, deductive conclusions' },
-  ];
+  const handlePuzzleComplete = (correct: boolean) => {
+    setAttemptCount((a) => a + 1);
+    if (correct) {
+      setScore((s) => s + (difficulty === 'easy' ? 50 : difficulty === 'medium' ? 100 : 180));
+      setSolvedCount((c) => c + 1);
+      setStreak((st) => st + 1);
+
+      // Trigger celebratory confetti animation
+      try {
+        confetti({
+          particleCount: 80,
+          spread: 60,
+          origin: { y: 0.6 },
+          colors: ['#3B82F6', '#10B981', '#F59E0B', '#8B5CF6'],
+        });
+      } catch {
+        // Fallback gracefully if confetti unavailable
+      }
+    } else {
+      setStreak(0);
+    }
+  };
+
+  const accuracy = Math.round((solvedCount / Math.max(1, attemptCount)) * 100);
 
   return (
-    <div className="space-y-8 pb-12">
-      {/* Header Banner */}
-      <div className="bg-white rounded-card-lg p-6 md:p-8 shadow-soft border border-white/60">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-conceptPrimary/10 text-conceptPrimary text-xs font-bold tracking-wide mb-2">
-              <Brain className="w-3.5 h-3.5" />
-              <span>Logic Arena & Infinite Practice</span>
-            </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold text-conceptText">
-              Dynamic Reasoning & Puzzle Studio
-            </h1>
-            <p className="text-xs md:text-sm text-conceptText-muted mt-1 max-w-2xl">
-              Solve verified 3D physics puzzles or test your skills with an infinite stream of
-              non-repeating questions powered by Grok AI.
-            </p>
+    <div className="space-y-6 pb-16 animate-fade-in">
+      {/* 1. Header Banner & Live Stats HUD */}
+      <div className="bg-white rounded-3xl p-6 md:p-8 shadow-soft border border-slate-200/90 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div>
+          <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold tracking-wide mb-2">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>3D Interactive Puzzle Universe</span>
           </div>
-
-          {/* Mode Switcher: 3D Interactive vs Continuous Dynamic Quiz */}
-          <div className="flex items-center space-x-1 p-1 bg-conceptBg rounded-full border border-gray-200">
-            <button
-              onClick={() => setActiveTabMode('3d_simulations')}
-              className={`flex items-center space-x-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all ${
-                activeTabMode === '3d_simulations'
-                  ? 'bg-conceptPrimary text-white shadow-sm'
-                  : 'text-conceptText-muted hover:text-conceptText'
-              }`}
-            >
-              <Boxes className="w-3.5 h-3.5" />
-              <span>3D Simulations</span>
-            </button>
-            <button
-              onClick={() => setActiveTabMode('dynamic_quiz')}
-              className={`flex items-center space-x-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all ${
-                activeTabMode === 'dynamic_quiz'
-                  ? 'bg-conceptPrimary text-white shadow-sm'
-                  : 'text-conceptText-muted hover:text-conceptText'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Continuous Quiz</span>
-            </button>
-          </div>
+          <h1 className="text-2xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
+            Logical Thinking &amp; Reasoning Arena
+          </h1>
+          <p className="text-xs md:text-sm text-slate-600 mt-1 max-w-xl font-medium">
+            Learn mathematical and deductive logic by manipulating realistic 3D scenes, objects,
+            characters, and operational challenges.
+          </p>
         </div>
 
-        {/* Category Filter Pills */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mt-6">
-          {categories.map((c) => {
-            const isSelected = selectedCategory === c.id;
-            return (
-              <button
-                key={c.id}
-                onClick={() => setSelectedCategory(c.id)}
-                className={`p-3 rounded-2xl text-left transition-all border ${
-                  isSelected
-                    ? 'border-conceptPrimary bg-conceptPrimary/10 shadow-xs ring-1 ring-conceptPrimary'
-                    : 'border-gray-200 bg-conceptBg hover:border-gray-300'
-                }`}
-              >
-                <div className="text-conceptPrimary mb-1">{c.icon}</div>
-                <h4 className="text-xs font-bold text-conceptText truncate">{c.label}</h4>
-              </button>
-            );
-          })}
+        {/* Live Gamification Metrics HUD */}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="px-4 py-2.5 rounded-2xl bg-amber-50 border border-amber-200/80 flex items-center space-x-2.5 shadow-2xs">
+            <Trophy className="w-5 h-5 text-amber-600" />
+            <div>
+              <span className="text-[10px] font-bold uppercase text-amber-700 block">Score</span>
+              <span className="text-sm font-extrabold font-mono text-amber-900">{score} pts</span>
+            </div>
+          </div>
+
+          <div className="px-4 py-2.5 rounded-2xl bg-orange-50 border border-orange-200/80 flex items-center space-x-2.5 shadow-2xs">
+            <Flame className="w-5 h-5 text-orange-600 animate-pulse" />
+            <div>
+              <span className="text-[10px] font-bold uppercase text-orange-700 block">Streak</span>
+              <span className="text-sm font-extrabold font-mono text-orange-900">{streak} Days</span>
+            </div>
+          </div>
+
+          <div className="px-4 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-center space-x-2.5 shadow-2xs">
+            <Target className="w-5 h-5 text-emerald-600" />
+            <div>
+              <span className="text-[10px] font-bold uppercase text-emerald-700 block">Accuracy</span>
+              <span className="text-sm font-extrabold font-mono text-emerald-900">{accuracy}%</span>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Mode 1: 3D Interactive Simulations */}
-      {activeTabMode === '3d_simulations' ? (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-bold text-conceptText">Interactive 3D Puzzle Variations</h2>
-            <div className="flex flex-wrap gap-2">
-              {[
-                { id: 'water', label: 'Water Jug Riddle' },
-                { id: 'river', label: 'River Crossing' },
-                { id: 'bridge', label: 'Bridge Crossing' },
-                { id: 'switch', label: 'Switch & Bulb' },
-                { id: 'cube', label: 'Cube Net Rotation' },
-                { id: 'pattern', label: 'Ascending Numbers' },
-              ].map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => setActive3DPuzzle(p.id as any)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                    active3DPuzzle === p.id
-                      ? 'bg-conceptPrimary text-white shadow-sm'
-                      : 'bg-white text-conceptText hover:bg-gray-100 border border-gray-200'
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-          </div>
+      {/* 2. World Selection Cards (6 Distinct 3D Environments) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {PUZZLE_WORLDS.map((world) => {
+          const isActive = activeWorld === world.id;
+          return (
+            <button
+              key={world.id}
+              onClick={() => setActiveWorld(world.id)}
+              className={`p-3.5 rounded-2xl text-left transition-all border flex flex-col justify-between ${
+                isActive
+                  ? 'bg-slate-900 text-white border-slate-900 shadow-soft-lg ring-2 ring-blue-500/30'
+                  : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-200/90 hover:border-slate-300'
+              }`}
+            >
+              <div
+                className={`w-9 h-9 rounded-xl flex items-center justify-center mb-2.5 ${
+                  isActive ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-700'
+                }`}
+              >
+                {world.icon}
+              </div>
+              <div>
+                <h3 className="font-extrabold text-xs md:text-sm truncate">{world.title}</h3>
+                <p className={`text-[10px] mt-0.5 line-clamp-1 ${isActive ? 'text-slate-300' : 'text-slate-500'}`}>
+                  {world.subtitle}
+                </p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
 
-          {/* Render Active Puzzle */}
-          {active3DPuzzle === 'water' && <WaterJugPuzzle />}
-          {active3DPuzzle === 'river' && <RiverCrossingPuzzle />}
-          {active3DPuzzle === 'bridge' && <BridgeCrossingPuzzle />}
-          {active3DPuzzle === 'switch' && <SwitchBulbPuzzle />}
-          {active3DPuzzle === 'cube' && <CubeRotationPuzzle />}
-          {active3DPuzzle === 'pattern' && <NumberPatternPuzzle />}
+      {/* 3. Difficulty Switcher Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200 shadow-2xs">
+        <div className="flex items-center space-x-2">
+          <span className="text-xs font-bold text-slate-700">Active Challenge Environment:</span>
+          <span className="text-xs font-extrabold text-blue-600 font-mono">
+            {PUZZLE_WORLDS.find((w) => w.id === activeWorld)?.title}
+          </span>
         </div>
-      ) : (
-        /* Mode 2: Dynamic Category Quiz Studio with Unlimited Practice */
-        <CategoryQuizStudio category={selectedCategory} />
+
+        <div className="flex items-center space-x-1.5 p-1 bg-slate-100 rounded-xl">
+          <span className="text-[11px] font-bold text-slate-500 px-2">Difficulty:</span>
+          {(['easy', 'medium', 'hard'] as Difficulty[]).map((d) => (
+            <button
+              key={d}
+              onClick={() => setDifficulty(d)}
+              className={`px-3 py-1 rounded-lg text-xs font-bold capitalize transition-all ${
+                difficulty === d
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {d}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 4. Active 3D Puzzle Component View */}
+      {activeWorld === 'shopkeeper' && (
+        <ShopkeeperProfitLossPuzzle
+          key={`shop_${difficulty}`}
+          difficulty={difficulty}
+          onPuzzleComplete={handlePuzzleComplete}
+        />
+      )}
+
+      {activeWorld === 'abc_coding' && (
+        <ABCCodingPuzzle
+          key={`abc_${difficulty}`}
+          difficulty={difficulty}
+          onPuzzleComplete={handlePuzzleComplete}
+        />
+      )}
+
+      {activeWorld === 'clock_logic' && (
+        <ClockLogicPuzzle
+          key={`clock_${difficulty}`}
+          difficulty={difficulty}
+          onPuzzleComplete={handlePuzzleComplete}
+        />
+      )}
+
+      {activeWorld === 'dice_logic' && (
+        <DiceLogicPuzzle
+          key={`dice_${difficulty}`}
+          difficulty={difficulty}
+          onPuzzleComplete={handlePuzzleComplete}
+        />
+      )}
+
+      {activeWorld === 'math_objects' && (
+        <MathObjectsPuzzle
+          key={`math_${difficulty}`}
+          difficulty={difficulty}
+          onPuzzleComplete={handlePuzzleComplete}
+        />
+      )}
+
+      {activeWorld === 'real_life_decision' && (
+        <RealLifeDecisionPuzzle
+          key={`decision_${difficulty}`}
+          difficulty={difficulty}
+          onPuzzleComplete={handlePuzzleComplete}
+        />
       )}
     </div>
   );
