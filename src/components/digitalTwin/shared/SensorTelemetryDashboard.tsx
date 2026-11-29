@@ -87,7 +87,67 @@ export const SensorTelemetryDashboard: React.FC<SensorTelemetryDashboardProps> =
               {cityState.waterPressurePSI} <span className="text-xs font-normal">PSI</span>
             </div>
             <p className="text-[11px] text-conceptText-muted mt-1">
-              Tank: {cityState.waterReservoirLevel}% full
+              Reservoir: {cityState.waterReservoirLevel}% full
+            </p>
+          </div>
+
+          <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/70">
+            <span className="text-[11px] font-semibold text-conceptText-muted uppercase block">
+              Floodwater Surge Level
+            </span>
+            <div
+              className={`text-2xl font-black font-mono mt-1 ${
+                cityState.floodWaterLevelM > 0.4 ? 'text-red-500' : 'text-emerald-600'
+              }`}
+            >
+              +{cityState.floodWaterLevelM} <span className="text-xs font-normal">m</span>
+            </div>
+            <p className="text-[11px] text-conceptText-muted mt-1">
+              Rain: {cityState.rainfallMMHr} mm/hr • Drains: {cityState.drainageCapacityPercent}%
+            </p>
+          </div>
+
+          <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/70">
+            <span className="text-[11px] font-semibold text-conceptText-muted uppercase block">
+              Substation Transformer Temp
+            </span>
+            <div
+              className={`text-2xl font-black font-mono mt-1 ${
+                cityState.transformerTempC > 80 ? 'text-red-500' : 'text-amber-600'
+              }`}
+            >
+              {cityState.transformerTempC} <span className="text-xs font-normal">°C</span>
+            </div>
+            <p className="text-[11px] text-conceptText-muted mt-1">
+              Ambient: {cityState.ambientTempC} °C
+            </p>
+          </div>
+
+          <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/70">
+            <span className="text-[11px] font-semibold text-conceptText-muted uppercase block">
+              Bridge Structural Sway
+            </span>
+            <div
+              className={`text-2xl font-black font-mono mt-1 ${
+                cityState.bridgeSwayMM > 150 ? 'text-red-500' : 'text-indigo-600'
+              }`}
+            >
+              {cityState.bridgeSwayMM} <span className="text-xs font-normal">mm</span>
+            </div>
+            <p className="text-[11px] text-conceptText-muted mt-1">
+              Wind: {cityState.windSpeedKmh} km/h
+            </p>
+          </div>
+
+          <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/70">
+            <span className="text-[11px] font-semibold text-conceptText-muted uppercase block">
+              Wind Turbine Generation
+            </span>
+            <div className="text-2xl font-black font-mono text-emerald-600 mt-1">
+              {cityState.windGenerationKW} <span className="text-xs font-normal">kW</span>
+            </div>
+            <p className="text-[11px] text-conceptText-muted mt-1">
+              {cityState.windSpeedKmh > 95 ? 'Cut-out brake active' : 'Nominal tracking'}
             </p>
           </div>
         </div>

@@ -46,10 +46,30 @@ export type ControlRoomMode =
   | 'ai_explain';
 
 // ----------------------------------------------------------------------------
-// 1. SMART CITY TWIN SPECIFIC TYPES
+// 1. SMART CITY & ENVIRONMENTAL IMPACT TWIN TYPES
 // ----------------------------------------------------------------------------
 export type CityWeather = 'sunny' | 'rainy' | 'heatwave' | 'night';
 export type TrafficSignalState = 'green' | 'yellow' | 'red';
+
+export interface InfrastructureFailure {
+  id: string;
+  componentId: string;
+  componentName: string;
+  severity: 'warning' | 'critical';
+  physicalCause: string;
+  physicalEffect: string;
+  recommendedSolutionId: string;
+  recommendedSolutionTitle: string;
+}
+
+export interface EngineeringSolution {
+  id: string;
+  title: string;
+  category: 'hydrology' | 'electrical' | 'structural' | 'hydraulic';
+  description: string;
+  physicalImpact: string;
+  costTier: 'Low' | 'Medium' | 'High';
+}
 
 export interface SmartCityState {
   weather: CityWeather;
@@ -66,6 +86,19 @@ export interface SmartCityState {
   congestionIndex: number; // calculated 0 to 100%
   activeScenario: string | null;
   health: SimulationHealth;
+  // Realistic Environmental Impact & Engineering Solution parameters
+  rainfallMMHr: number; // 0 to 150 mm/hr
+  ambientTempC: number; // -5 to 48 °C
+  windSpeedKmh: number; // 0 to 130 km/h
+  drainageCapacityPercent: number; // 20 to 100%
+  floodWaterLevelM: number; // 0 to 3.2 m
+  pipelineLeakActive: boolean;
+  showUndergroundXRay: boolean;
+  bridgeSwayMM: number;
+  transformerTempC: number;
+  windGenerationKW: number;
+  deployedSolutions: string[];
+  detectedFailures: InfrastructureFailure[];
 }
 
 // ----------------------------------------------------------------------------

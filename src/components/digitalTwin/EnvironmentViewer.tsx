@@ -197,6 +197,14 @@ export const EnvironmentViewer: React.FC<EnvironmentViewerProps> = ({
             <SmartCityCanvas
               state={cityState}
               onSelectObject={(obj) => setInspectedObject(obj)}
+              onToggleXRay={() =>
+                setCityState((prev) =>
+                  computeCitySimulation({
+                    ...prev,
+                    showUndergroundXRay: !prev.showUndergroundXRay,
+                  })
+                )
+              }
             />
             <SmartCityControls
               state={cityState}
