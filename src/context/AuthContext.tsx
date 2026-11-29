@@ -7,7 +7,13 @@ interface AuthContextType {
   loading: boolean;
   isGuest: boolean;
   signIn: (email: string, password?: string) => Promise<{ error?: string }>;
-  signUp: (email: string, password?: string, displayName?: string) => Promise<{ error?: string }>;
+  signUp: (
+    email: string,
+    password?: string,
+    displayName?: string,
+    phone?: string,
+    avatarUrl?: string
+  ) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   updateProfile: (updates: Partial<UserProfile>) => Promise<void>;
   continueAsGuest: () => void;
@@ -36,6 +42,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               id: session.user.id,
               email: session.user.email || '',
               displayName: profile?.display_name || session.user.email?.split('@')[0] || 'Learner',
+              phone: profile?.phone || '',
+              avatarUrl: profile?.avatar_url || '',
               preferredStyle: profile?.preferred_style || 'cartoon',
               preferredLevel: profile?.preferred_level || 'simple',
               isGuest: false,
@@ -92,15 +100,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return {};
   };
 
-  const signUp = async (email: string, password?: string, displayName?: string): Promise<{ error?: string }> => {
+  const signUp = async (
+    email: string,
+    password?: string,
+    displayName?: string,
+    phone?: string,
+    avatarUrl?: string
+  ): Promise<{ error?: string }> => {
     if (isSupabaseConfigured && supabase && password) {
       try {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
-            data: { display_name: displayName || email.split('@')[0] }
-          }
+            data: {
+              display_name: displayName || email.split('@')[0],
+              phone: phone || '',
+              avatar_url: avatarUrl || '',
+            },
+          },
         });
         if (error) return { error: error.message };
         if (data.user) {
@@ -108,6 +126,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             id: data.user.id,
             email: data.user.email || '',
             displayName: displayName || data.user.email?.split('@')[0] || 'Learner',
+            phone: phone || '',
+            avatarUrl: avatarUrl || '',
             preferredStyle: 'cartoon',
             preferredLevel: 'simple',
             isGuest: false,
@@ -123,6 +143,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       id: 'user-' + Date.now(),
       email,
       displayName: displayName || email.split('@')[0] || 'Explorer',
+      phone: phone || '',
+      avatarUrl: avatarUrl || '',
       preferredStyle: 'cartoon',
       preferredLevel: 'simple',
       isGuest: false,

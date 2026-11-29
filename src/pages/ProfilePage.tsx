@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLearning } from '../context/LearningContext';
 import { VisualStyle, ExplanationLevel } from '../types/storyboard';
@@ -13,6 +13,9 @@ import {
   Save,
   LogOut,
   Database,
+  Phone,
+  Camera,
+  Upload,
 } from 'lucide-react';
 
 interface ProfilePageProps {
@@ -24,12 +27,27 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onOpenAuth }) => {
   const { visualStyle, setVisualStyle, explanationLevel, setExplanationLevel } = useLearning();
 
   const [displayName, setDisplayName] = useState(user?.displayName || 'Explorer');
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || '');
   const [savedNotice, setSavedNotice] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setAvatarUrl(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     await updateProfile({
       displayName,
+      phone,
+      avatarUrl,
       preferredStyle: visualStyle,
       preferredLevel: explanationLevel,
     });
@@ -41,56 +59,84 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onOpenAuth }) => {
   const levels: ExplanationLevel[] = ['simple', 'detailed'];
 
   return (
-    <div className="space-y-8 pb-12 max-w-3xl mx-auto">
+    <div className="space-y-8 pb-12 max-w-3xl mx-auto animate-fade-in">
       {/* Header */}
       <div className="bg-white rounded-card-lg p-6 md:p-8 shadow-soft border border-white/60">
-        <div className="flex items-center space-x-3 mb-2">
-          <div className="w-12 h-12 rounded-2xl bg-conceptPrimary/10 text-conceptPrimary flex items-center justify-center font-bold text-lg">
-            {displayName.slice(0, 2).toUpperCase()}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center space-x-4">
+            <div className="relative">
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={displayName}
+                  className="w-16 h-16 rounded-2xl object-cover border-2 border-conceptPrimary shadow-md"
+                />
+              ) : (
+                <div className="w-16 h-16 rounded-2xl bg-conceptPrimary/10 text-conceptPrimary flex items-center justify-center font-bold text-xl shadow-sm">
+                  {displayName.slice(0, 2).toUpperCase()}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="absolute -bottom-1 -right-1 p-1 rounded-full bg-conceptPrimary text-white shadow hover:bg-conceptPrimary-hover transition-colors"
+                title="Change Profile Picture"
+              >
+                <Camera className="w-3.5 h-3.5" />
+              </button>
+              <input
+                type="file"
+                ref={fileInputRef}
+                accept="image/*"
+                onChange={handleImageChange}
+                className="hidden"
+              />
+            </div>
+            <div>
+              <h1 className="text-xl md:text-2xl font-extrabold text-conceptText">{displayName}</h1>
+              <p className="text-xs text-conceptText-muted font-mono">{user?.email}</p>
+              {phone && <p className="text-[11px] text-slate-500 font-mono mt-0.5">{phone}</p>}
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl md:text-2xl font-extrabold text-conceptText">{displayName}</h1>
-            <p className="text-xs text-conceptText-muted font-mono">{user?.email}</p>
-          </div>
-        </div>
 
-        {/* Guest vs Supabase Status Badge */}
-        <div className="mt-4 flex items-center space-x-2">
-          <span
-            className={`text-xs px-3 py-1 rounded-full font-bold flex items-center space-x-1.5 ${
-              isGuest
-                ? 'bg-amber-100 text-amber-800'
-                : 'bg-conceptSuccess-light text-conceptSuccess'
-            }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>{isGuest ? 'Guest Session (Local Storage)' : 'Supabase Authenticated'}</span>
-          </span>
-
-          {isGuest && (
-            <button
-              onClick={onOpenAuth}
-              className="text-xs font-bold text-conceptPrimary hover:underline"
+          <div className="flex flex-col sm:items-end space-y-1">
+            <span
+              className={`text-xs px-3 py-1 rounded-full font-bold inline-flex items-center space-x-1.5 ${
+                isGuest
+                  ? 'bg-amber-100 text-amber-800'
+                  : 'bg-conceptSuccess-light text-conceptSuccess'
+              }`}
             >
-              Sign In to Sync Across Devices
-            </button>
-          )}
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>{isGuest ? 'Guest Session (Local Storage)' : 'Supabase Authenticated'}</span>
+            </span>
+
+            {isGuest && (
+              <button
+                onClick={onOpenAuth}
+                className="text-xs font-bold text-conceptPrimary hover:underline"
+              >
+                Sign In to Sync Across Devices
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Profile Form */}
       <form onSubmit={handleSave} className="bg-white rounded-card-lg p-6 md:p-8 shadow-soft border border-white/60 space-y-6">
         <h3 className="font-bold text-base text-conceptText pb-3 border-b border-gray-100">
-          Personal Preferences & Configuration
+          Personal Preferences & Profile Configuration
         </h3>
 
         {savedNotice && (
           <div className="p-3 bg-conceptSuccess-light text-conceptSuccess text-xs rounded-xl flex items-center space-x-2 animate-fade-in font-medium">
             <CheckCircle2 className="w-4 h-4" />
-            <span>Profile settings updated successfully!</span>
+            <span>Profile and contact information updated successfully!</span>
           </div>
         )}
 
+        {/* Display Name */}
         <div>
           <label className="text-xs font-bold text-conceptText uppercase block mb-1.5">
             Display Name
@@ -106,6 +152,24 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onOpenAuth }) => {
           </div>
         </div>
 
+        {/* Phone Number */}
+        <div>
+          <label className="text-xs font-bold text-conceptText uppercase block mb-1.5">
+            Phone Number
+          </label>
+          <div className="flex items-center space-x-2 px-3.5 py-2.5 bg-conceptBg rounded-xl border border-gray-200 focus-within:border-conceptPrimary">
+            <Phone className="w-4 h-4 text-conceptText-muted" />
+            <input
+              type="tel"
+              placeholder="+1 (555) 000-0000"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="w-full text-xs text-conceptText bg-transparent outline-none font-mono"
+            />
+          </div>
+        </div>
+
+        {/* 3D Visualization Style */}
         <div>
           <label className="text-xs font-bold text-conceptText uppercase block mb-1.5">
             Preferred 3D Visualization Style
@@ -128,6 +192,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onOpenAuth }) => {
           </div>
         </div>
 
+        {/* Explanation Depth */}
         <div>
           <label className="text-xs font-bold text-conceptText uppercase block mb-1.5">
             Default Explanation Depth

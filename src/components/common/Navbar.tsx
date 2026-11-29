@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, Brain, Box, Boxes, BarChart3, User, Menu, X, Flame } from 'lucide-react';
+import { Sparkles, Brain, Boxes, BarChart3, User, Menu, X, Flame } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useProgress } from '../../context/ProgressContext';
 
@@ -20,7 +20,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onSelectTab, onOpenAu
     { id: 'home', label: 'Home', icon: <Sparkles className="w-4 h-4" /> },
     { id: 'logic_arena', label: 'Logic Arena', icon: <Brain className="w-4 h-4" /> },
     { id: 'digital_twin_lab', label: 'Digital Twin Lab', icon: <Boxes className="w-4 h-4 text-cyan-600" /> },
-    { id: 'progress', label: 'My Progress', icon: <BarChart3 className="w-4 h-4" /> },
+    { id: 'progress', label: 'Report Card', icon: <BarChart3 className="w-4 h-4" /> },
     { id: 'profile', label: 'Profile', icon: <User className="w-4 h-4" /> },
   ];
 

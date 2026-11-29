@@ -143,7 +143,7 @@ export const UniversityTwinCanvas: React.FC<UniversityTwinCanvasProps> = ({
   return (
     <div
       className={`relative w-full ${
-        compactMode ? 'h-full' : 'h-[560px]'
+        compactMode ? 'h-full' : 'h-[560px] md:h-[680px] lg:h-[720px]'
       } rounded-card-lg overflow-hidden bg-slate-900 border border-slate-300 shadow-soft select-none`}
     >
       <WebGLErrorBoundary environmentName="University Digital Twin">

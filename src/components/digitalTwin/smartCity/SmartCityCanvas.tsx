@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState, useEffect } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Text } from '@react-three/drei';
 import {
@@ -20,7 +20,7 @@ import {
 import { UndergroundNetworkLayer } from '../engine/UndergroundNetworkLayer';
 import { EnvironmentalEffects3D } from '../engine/EnvironmentalEffectsEngine';
 import { WebGLErrorBoundary } from '../engine/WebGLErrorBoundary';
-import { Eye, Layers, AlertTriangle, CheckCircle2, Camera } from 'lucide-react';
+import { Eye, Layers, AlertTriangle, CheckCircle2, Camera, Maximize2, Minimize2 } from 'lucide-react';
 
 interface SmartCityCanvasProps {
   state: SmartCityState;
@@ -93,6 +93,26 @@ export const SmartCityCanvas: React.FC<SmartCityCanvasProps> = ({
     ? '#FEF3C7'
     : '#DCEEFB';
 
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const handleFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (!containerRef.current) return;
+    if (!document.fullscreenElement) {
+      containerRef.current.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  };
+
   const handleSelectCameraPreset = (preset: (typeof CAMERA_PRESETS)[number]) => {
     setActiveCamera(preset.id);
     if (controlsRef.current) {
@@ -104,9 +124,14 @@ export const SmartCityCanvas: React.FC<SmartCityCanvasProps> = ({
 
   return (
     <div
+      ref={containerRef}
       className={`relative w-full ${
-        compactMode ? 'h-full' : 'h-[540px]'
-      } rounded-card-xl overflow-hidden bg-slate-900 shadow-soft-xl border border-white/60 select-none`}
+        compactMode
+          ? 'h-full'
+          : isFullscreen
+          ? 'h-screen w-screen fixed inset-0 z-50 rounded-none'
+          : 'h-[560px] md:h-[680px] lg:h-[720px] rounded-card-xl'
+      } overflow-hidden bg-slate-900 shadow-soft-xl border border-white/60 select-none`}
     >
       <WebGLErrorBoundary environmentName="Smart City Digital Twin">
         <Canvas
@@ -320,6 +345,24 @@ export const SmartCityCanvas: React.FC<SmartCityCanvasProps> = ({
                 {preset.label}
               </button>
             ))}
+            <div className="w-px h-4 bg-white/20 mx-1" />
+            <button
+              onClick={toggleFullscreen}
+              className="p-1 rounded-lg text-slate-200 hover:bg-white/10 hover:text-white transition-all flex items-center gap-1 text-[10px] font-bold px-1.5"
+              title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+            >
+              {isFullscreen ? (
+                <>
+                  <Minimize2 className="w-3.5 h-3.5 text-aquaCyan" />
+                  <span>Exit</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="w-3.5 h-3.5 text-aquaCyan" />
+                  <span>Full</span>
+                </>
+              )}
+            </button>
           </div>
 
           {!compactMode && selectedChar && (highlightAffected || selectedCharacterId) ? (

@@ -751,7 +751,7 @@ export const HospitalTwinCanvas: React.FC<HospitalTwinCanvasProps> = ({
   return (
     <div
       className={`relative w-full ${
-        compactMode ? 'h-full' : 'h-[580px]'
+        compactMode ? 'h-full' : 'h-[560px] md:h-[680px] lg:h-[720px]'
       } rounded-card-lg overflow-hidden bg-[#1E2433] border border-slate-300 shadow-soft select-none`}
     >
       <WebGLErrorBoundary environmentName="Hospital & ICU Twin">

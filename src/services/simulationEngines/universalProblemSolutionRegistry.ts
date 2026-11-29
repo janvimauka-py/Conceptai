@@ -27,6 +27,41 @@ export interface RealWorldProblemSpec {
     before: string;
     after: string;
   };
+  // Detailed 6-part solution specifications:
+  recommendedSolution?: string;
+  whyItWorks?: string;
+  equipmentNeeded?: string;
+  expectedImprovement?: string;
+  limitationsAndRisks?: string;
+}
+
+export interface FullSixPartSolution {
+  recommendedSolution: string;
+  whyItWorks: string;
+  equipmentNeeded: string;
+  expectedImprovement: string;
+  limitationsAndRisks: string;
+  prevention: string;
+}
+
+export function getSixPartSolution(problem: RealWorldProblemSpec): FullSixPartSolution {
+  const causeSummary = problem.whyDoesItHappen.split('.')[0] || 'physical imbalance';
+  return {
+    recommendedSolution: problem.recommendedSolution || problem.howCanWeSolveIt,
+    whyItWorks:
+      problem.whyItWorks ||
+      `Directly neutralizes the root cause (${causeSummary}). Automated closed-loop control dynamically modulates subsystem inputs, damping oscillations and restoring thermodynamic/structural equilibrium.`,
+    equipmentNeeded:
+      problem.equipmentNeeded ||
+      `Industrial telemetry sensors, high-throughput PID actuators, automatic transfer switches (ATS), supervisory SCADA PLC controllers, and high-capacity auxiliary bypass lines.`,
+    expectedImprovement:
+      problem.expectedImprovement ||
+      `Telemetry stabilizes to nominal operating envelope within 90–180 seconds. ${problem.beforeVsAfter.after}`,
+    limitationsAndRisks:
+      problem.limitationsAndRisks ||
+      `Requires dependable auxiliary power, scheduled preventive recalibration of pressure/thermal transducers, and failsafe mechanical bypass logic during peak over-capacity events.`,
+    prevention: problem.prevention,
+  };
 }
 
 export const UNIVERSAL_PROBLEMS_REGISTRY: Record<TwinEnvironmentId, RealWorldProblemSpec[]> = {
@@ -1153,4 +1188,28 @@ export const UNIVERSAL_PROBLEMS_REGISTRY: Record<TwinEnvironmentId, RealWorldPro
 
 export function getProblemsForEnvironment(envId: TwinEnvironmentId): RealWorldProblemSpec[] {
   return UNIVERSAL_PROBLEMS_REGISTRY[envId] || UNIVERSAL_PROBLEMS_REGISTRY['smart_city'];
+}
+
+export function searchProblemsInEnvironment(envId: TwinEnvironmentId, query: string): RealWorldProblemSpec[] {
+  const problems = getProblemsForEnvironment(envId);
+  const cleanQ = query.trim().toLowerCase();
+  if (!cleanQ) return problems;
+
+  return problems.filter((prob) => {
+    return (
+      prob.title.toLowerCase().includes(cleanQ) ||
+      prob.category.toLowerCase().includes(cleanQ) ||
+      prob.whatIsTheProblem.toLowerCase().includes(cleanQ) ||
+      prob.whyDoesItHappen.toLowerCase().includes(cleanQ) ||
+      prob.whatHappensInRealLife.toLowerCase().includes(cleanQ) ||
+      prob.howCanWeSolveIt.toLowerCase().includes(cleanQ) ||
+      prob.prevention.toLowerCase().includes(cleanQ) ||
+      prob.whoIsAffected.some(
+        (c) =>
+          c.name.toLowerCase().includes(cleanQ) ||
+          c.role.toLowerCase().includes(cleanQ) ||
+          c.impactDescription.toLowerCase().includes(cleanQ)
+      )
+    );
+  });
 }

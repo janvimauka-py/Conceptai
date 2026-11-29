@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Search,
   Sparkles,
@@ -20,16 +20,26 @@ import {
   RefreshCw,
   BookOpen,
   Calculator,
-  Compass,
   Award,
   Flame,
+  ChevronDown,
+  ChevronUp,
+  User,
 } from 'lucide-react';
 import { exploreConceptAPI, ConceptExplanation } from '../../services/apiClient';
 import { InteractiveConcept3DViewer } from './InteractiveConcept3DViewer';
 import { NavTab } from '../common/Navbar';
 import { TwinEnvironmentId } from '../../types/digitalTwin';
 
-// Subcomponents for the Knowledge Universe
+// Interactive specialized simulators
+import { RelativitySimulator } from '../knowledgeUniverse/simulators/RelativitySimulator';
+import { QuantumWaveSimulator } from '../knowledgeUniverse/simulators/QuantumWaveSimulator';
+import { ElectromagnetismSimulator } from '../knowledgeUniverse/simulators/ElectromagnetismSimulator';
+import { DSAVisualizer } from '../knowledgeUniverse/dsa/DSAVisualizer';
+import { SCIENTISTS_CATALOG, ScientistProfile } from '../../services/knowledgeUniverse/scientistsCatalog';
+import { EQUATIONS_CATALOG, EquationItem } from '../../services/knowledgeUniverse/equationsCatalog';
+
+// Subcomponents for the optional Full Knowledge Universe
 import { PhysicsUniverse } from '../knowledgeUniverse/physics/PhysicsUniverse';
 import { ScientistsGallery } from '../knowledgeUniverse/scientists/ScientistsGallery';
 import { EquationLab } from '../knowledgeUniverse/equations/EquationLab';
@@ -49,7 +59,7 @@ const SAMPLE_CONCEPTS = [
   'How does an electric vehicle work?',
   'Explain black holes.',
   'How does the human heart function?',
-  "Newton's second law",
+  "Newton's second law: F = ma",
   'Schrödinger wave equation',
   'Pointers in C language',
   'QuickSort vs MergeSort',
@@ -93,7 +103,54 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
   const [result, setResult] = useState<ConceptExplanation | null>(null);
   const [provider, setProvider] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
+  const [showFullUniverse, setShowFullUniverse] = useState(false);
   const [activeKnowledgeTab, setActiveKnowledgeTab] = useState<KnowledgeTab>('all');
+
+  // Match specialized domain entities from catalogs
+  const matchedScientist: ScientistProfile | null = useMemo(() => {
+    if (!result && !query) return null;
+    const text = `${query} ${result?.topic || ''} ${result?.subject || ''}`.toLowerCase();
+    return (
+      SCIENTISTS_CATALOG.find(
+        (s) =>
+          text.includes(s.name.toLowerCase()) ||
+          s.name.toLowerCase().split(' ').some((part) => part.length > 3 && text.includes(part))
+      ) || null
+    );
+  }, [result, query]);
+
+  const matchedEquation: EquationItem | null = useMemo(() => {
+    if (!result && !query) return null;
+    const text = `${query} ${result?.topic || ''} ${result?.subject || ''}`.toLowerCase();
+    return (
+      EQUATIONS_CATALOG.find(
+        (eq) =>
+          text.includes(eq.name.toLowerCase()) ||
+          text.includes(eq.formula.toLowerCase().replace(/[${}\\]/g, '')) ||
+          text.includes(eq.branch.toLowerCase())
+      ) || null
+    );
+  }, [result, query]);
+
+  const isRelativityTopic = useMemo(() => {
+    const text = `${query} ${result?.topic || ''}`.toLowerCase();
+    return text.includes('relativity') || text.includes('time dilation') || text.includes('lorentz') || text.includes('light speed');
+  }, [result, query]);
+
+  const isQuantumTopic = useMemo(() => {
+    const text = `${query} ${result?.topic || ''}`.toLowerCase();
+    return text.includes('quantum') || text.includes('wave function') || text.includes('double slit') || text.includes('schrödinger') || text.includes('schrodinger');
+  }, [result, query]);
+
+  const isElectromagnetismTopic = useMemo(() => {
+    const text = `${query} ${result?.topic || ''}`.toLowerCase();
+    return text.includes('electromagnetism') || text.includes('lorentz force') || text.includes('magnetic field') || text.includes('electric field') || text.includes('coulomb') || text.includes('maxwell');
+  }, [result, query]);
+
+  const isDSATopic = useMemo(() => {
+    const text = `${query} ${result?.topic || ''}`.toLowerCase();
+    return text.includes('sort') || text.includes('binary search') || text.includes('stack') || text.includes('dsa') || text.includes('algorithm');
+  }, [result, query]);
 
   const handleSearch = async (
     searchTerm: string,
@@ -138,7 +195,6 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
     if (newLevel === difficultyLevel) return;
     setDifficultyLevel(newLevel);
     if (result && query) {
-      // Re-fetch at selected depth immediately without user needing to re-type
       handleSearch(query, newLevel);
     }
   };
@@ -149,9 +205,11 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const hasSearched = Boolean(result || isLoading || error);
+
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8 md:py-12 space-y-12 animate-fade-in text-slate-100">
-      {/* 1. Header & AI Search Hero */}
+    <div className={`max-w-6xl mx-auto px-4 py-8 md:py-12 space-y-10 animate-fade-in text-slate-100 ${!hasSearched ? 'min-h-[70vh] flex flex-col justify-center' : ''}`}>
+      {/* 1. Header & Minimal AI Search Bar */}
       <div className="text-center space-y-4">
         {/* Animated AI Icon with Pulsing Halo */}
         <div className="inline-flex items-center justify-center p-3 rounded-full bg-gradient-to-tr from-blue-500/20 via-sky-400/20 to-indigo-500/20 ring-1 ring-blue-400/40 shadow-glow-primary animate-pulse">
@@ -202,7 +260,7 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
             </button>
           </div>
 
-          {/* Difficulty Level Switcher Controls */}
+          {/* Depth Level Controls */}
           <div className="flex flex-wrap items-center justify-between gap-3 mt-3 px-2">
             <div className="flex items-center gap-1.5 text-xs">
               <span className="text-slate-400 font-semibold mr-1">Depth Level:</span>
@@ -336,7 +394,7 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
             </p>
           </div>
 
-          {/* Detailed In-Depth Explanation (if provided) */}
+          {/* Detailed In-Depth Explanation */}
           {result.detailedExplanation && (
             <div className="p-5 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-300 flex items-center space-x-1.5">
@@ -349,7 +407,46 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
             </div>
           )}
 
-          {/* Equations & Derivations Breakdown (if provided) */}
+          {/* Scientist Spotlight (if query matched a scientist) */}
+          {matchedScientist && (
+            <div className="p-5 rounded-2xl bg-slate-950 border border-amber-900/40 space-y-3">
+              <div className="flex items-center space-x-2 text-amber-400">
+                <User className="w-4 h-4" />
+                <h3 className="text-xs font-bold uppercase tracking-wider">
+                  Scientist Profile: {matchedScientist.name} ({matchedScientist.lifespan})
+                </h3>
+              </div>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                {matchedScientist.biography}
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs">
+                <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                  <span className="text-[10px] uppercase font-bold text-amber-300 block mb-1">
+                    Major Discoveries & Theories
+                  </span>
+                  <ul className="list-disc list-inside text-slate-400 space-y-0.5">
+                    {matchedScientist.majorDiscoveries.map((d: string, dIdx: number) => (
+                      <li key={dIdx}>{d}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                  <span className="text-[10px] uppercase font-bold text-cyan-300 block mb-1">
+                    Key Equations
+                  </span>
+                  <div className="space-y-1 font-mono text-cyan-200">
+                    {matchedScientist.keyEquations.map((seq: string, sIdx: number) => (
+                      <div key={sIdx} className="bg-slate-950 p-1.5 rounded border border-slate-800">
+                        {seq}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Equations & Derivations Breakdown */}
           {result.equations && result.equations.length > 0 && (
             <div className="space-y-4">
               <h3 className="text-xs font-bold uppercase tracking-wider text-purple-300 flex items-center space-x-1.5">
@@ -426,6 +523,23 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
             </div>
           )}
 
+          {/* Matched Equation Interactive Calculator (if matched from catalog) */}
+          {matchedEquation && (
+            <div className="p-5 rounded-2xl bg-slate-950 border border-purple-800/50 space-y-3">
+              <div className="flex items-center space-x-2 text-purple-300">
+                <Calculator className="w-4 h-4" />
+                <h3 className="text-xs font-bold uppercase tracking-wider">
+                  Interactive Live Equation Lab: {matchedEquation.name}
+                </h3>
+              </div>
+              <p className="text-xs text-slate-300">{matchedEquation.plainEnglish}</p>
+              <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 flex items-center justify-between">
+                <span className="text-xs text-slate-400">Formula:</span>
+                <span className="font-mono text-sm text-cyan-300 font-bold">{matchedEquation.formula}</span>
+              </div>
+            </div>
+          )}
+
           {/* Important Concepts */}
           <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -472,7 +586,7 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
             </div>
           </div>
 
-          {/* Architecture Diagram */}
+          {/* Architecture / Flow Diagram */}
           {result.diagram && (
             <div className="space-y-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -508,8 +622,40 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
             </div>
           )}
 
-          {/* 3D Visualization */}
-          {result.interactive3DConcept && (
+          {/* Interactive Specialized 3D Simulators or Visualizers */}
+          {isRelativityTopic ? (
+            <div className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-300 flex items-center space-x-1.5">
+                <Atom className="w-4 h-4 text-cyan-400" />
+                <span>Special Relativity 3D Simulator (Lorentz Dilation & Contraction)</span>
+              </h3>
+              <RelativitySimulator />
+            </div>
+          ) : isQuantumTopic ? (
+            <div className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-300 flex items-center space-x-1.5">
+                <Atom className="w-4 h-4 text-cyan-400" />
+                <span>Quantum Double-Slit Wave Interference Simulator</span>
+              </h3>
+              <QuantumWaveSimulator />
+            </div>
+          ) : isElectromagnetismTopic ? (
+            <div className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center space-x-1.5">
+                <Zap className="w-4 h-4 text-amber-400" />
+                <span>Electromagnetic Dipole Field & Cyclotron Lorentz Force Simulator</span>
+              </h3>
+              <ElectromagnetismSimulator />
+            </div>
+          ) : isDSATopic ? (
+            <div className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-300 flex items-center space-x-1.5">
+                <Cpu className="w-4 h-4 text-indigo-400" />
+                <span>Interactive Algorithm & Data Structure Visualizer</span>
+              </h3>
+              <DSAVisualizer />
+            </div>
+          ) : result.interactive3DConcept ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center space-x-1.5">
@@ -529,34 +675,34 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
               <p className="text-xs text-slate-400 italic">
                 {result.interactive3DConcept.description}
               </p>
+            </div>
+          ) : null}
 
-              {/* Matched Digital Twin CTA */}
-              {result.matchedEnvironment && (
-                <div className="mt-3 p-4 rounded-2xl bg-gradient-to-r from-blue-950/40 to-indigo-950/40 border border-blue-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <h4 className="text-xs font-bold text-cyan-300 flex items-center space-x-1.5">
-                      <ExternalLink className="w-3.5 h-3.5 text-cyan-400" />
-                      <span>Explore in Simulation Universe: {result.matchedEnvironment.name}</span>
-                    </h4>
-                    <p className="text-xs text-slate-300 mt-0.5">
-                      {result.matchedEnvironment.relevance}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => {
-                      onSelectConceptPrompt(
-                        result.topic,
-                        result.matchedEnvironment?.id as TwinEnvironmentId
-                      );
-                      onNavigate('digital_twin_lab');
-                    }}
-                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm whitespace-nowrap self-start sm:self-auto"
-                  >
-                    <span>Launch 3D Twin</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              )}
+          {/* Matched Digital Twin CTA */}
+          {result.matchedEnvironment && (
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-blue-950/40 to-indigo-950/40 border border-blue-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h4 className="text-xs font-bold text-cyan-300 flex items-center space-x-1.5">
+                  <ExternalLink className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>Explore in Simulation Universe: {result.matchedEnvironment.name}</span>
+                </h4>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  {result.matchedEnvironment.relevance}
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  onSelectConceptPrompt(
+                    result.topic,
+                    result.matchedEnvironment?.id as TwinEnvironmentId
+                  );
+                  onNavigate('digital_twin_lab');
+                }}
+                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm whitespace-nowrap self-start sm:self-auto"
+              >
+                <span>Launch 3D Twin</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </div>
           )}
 
@@ -618,80 +764,96 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
         </div>
       )}
 
-      {/* 5. The Massive Knowledge Universe Library Section */}
-      <div className="space-y-6 pt-4 border-t border-slate-800">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-2xl md:text-3xl font-extrabold text-white">
-              The ConceptAI Knowledge Universe
-            </h2>
-            <p className="text-xs text-slate-400 mt-1">
-              Explore comprehensive libraries across Physics, Scientists, Equations, Computer Science, Mathematics, and Roadmaps.
-            </p>
-          </div>
-
-          {/* Universe Section Navigation Bar */}
-          <div className="flex items-center gap-1 overflow-x-auto pb-1 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 text-xs">
-            {[
-              { id: 'all', label: 'All Universes' },
-              { id: 'physics', label: 'Physics' },
-              { id: 'scientists', label: 'Scientists' },
-              { id: 'equations', label: 'Equation Lab' },
-              { id: 'cs', label: 'CS & DSA' },
-              { id: 'math', label: 'Mathematics' },
-              { id: 'roadmaps', label: 'Roadmaps' },
-            ].map((tab) => (
+      {/* 5. Optional Knowledge Universe Library (Revealed upon search or when user clicks Explore) */}
+      {hasSearched && (
+        <div className="space-y-6 pt-6 border-t border-slate-800/80">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
               <button
-                key={tab.id}
-                onClick={() => setActiveKnowledgeTab(tab.id as KnowledgeTab)}
-                className={`px-3.5 py-2 rounded-xl font-bold whitespace-nowrap transition-all ${
-                  activeKnowledgeTab === tab.id
-                    ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-                }`}
+                onClick={() => setShowFullUniverse((prev) => !prev)}
+                className="text-left flex items-center space-x-2 text-white hover:text-cyan-300 transition-colors"
               >
-                {tab.label}
+                <h2 className="text-xl md:text-2xl font-extrabold">
+                  Explore Comprehensive Knowledge Library
+                </h2>
+                {showFullUniverse ? (
+                  <ChevronUp className="w-5 h-5 text-cyan-400" />
+                ) : (
+                  <ChevronDown className="w-5 h-5 text-cyan-400" />
+                )}
               </button>
-            ))}
+              <p className="text-xs text-slate-400 mt-1">
+                Browse curated curricula across Physics, Scientists, Equation Lab, Computer Science, Mathematics, and Roadmaps.
+              </p>
+            </div>
+
+            {showFullUniverse && (
+              <div className="flex items-center gap-1 overflow-x-auto pb-1 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 text-xs">
+                {[
+                  { id: 'all', label: 'All Universes' },
+                  { id: 'physics', label: 'Physics' },
+                  { id: 'scientists', label: 'Scientists' },
+                  { id: 'equations', label: 'Equation Lab' },
+                  { id: 'cs', label: 'CS & DSA' },
+                  { id: 'math', label: 'Mathematics' },
+                  { id: 'roadmaps', label: 'Roadmaps' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveKnowledgeTab(tab.id as KnowledgeTab)}
+                    className={`px-3.5 py-2 rounded-xl font-bold whitespace-nowrap transition-all ${
+                      activeKnowledgeTab === tab.id
+                        ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md'
+                        : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
+
+          {showFullUniverse && (
+            <div className="animate-fade-in pt-2">
+              {activeKnowledgeTab === 'all' && (
+                <div className="space-y-12">
+                  <PhysicsUniverse onAskAI={handleAskAIFromChild} />
+                  <ScientistsGallery onAskAI={handleAskAIFromChild} />
+                  <EquationLab onAskAI={handleAskAIFromChild} />
+                  <CSUniverse onAskAI={handleAskAIFromChild} />
+                  <MathUniverse onAskAI={handleAskAIFromChild} />
+                  <RoadmapsAndResources />
+                </div>
+              )}
+
+              {activeKnowledgeTab === 'physics' && (
+                <PhysicsUniverse onAskAI={handleAskAIFromChild} />
+              )}
+
+              {activeKnowledgeTab === 'scientists' && (
+                <ScientistsGallery onAskAI={handleAskAIFromChild} />
+              )}
+
+              {activeKnowledgeTab === 'equations' && (
+                <EquationLab onAskAI={handleAskAIFromChild} />
+              )}
+
+              {activeKnowledgeTab === 'cs' && (
+                <CSUniverse onAskAI={handleAskAIFromChild} />
+              )}
+
+              {activeKnowledgeTab === 'math' && (
+                <MathUniverse onAskAI={handleAskAIFromChild} />
+              )}
+
+              {activeKnowledgeTab === 'roadmaps' && (
+                <RoadmapsAndResources />
+              )}
+            </div>
+          )}
         </div>
-
-        {/* Dynamic Universe Content Based on Active Tab */}
-        {activeKnowledgeTab === 'all' && (
-          <div className="space-y-12">
-            <PhysicsUniverse onAskAI={handleAskAIFromChild} />
-            <ScientistsGallery onAskAI={handleAskAIFromChild} />
-            <EquationLab onAskAI={handleAskAIFromChild} />
-            <CSUniverse onAskAI={handleAskAIFromChild} />
-            <MathUniverse onAskAI={handleAskAIFromChild} />
-            <RoadmapsAndResources />
-          </div>
-        )}
-
-        {activeKnowledgeTab === 'physics' && (
-          <PhysicsUniverse onAskAI={handleAskAIFromChild} />
-        )}
-
-        {activeKnowledgeTab === 'scientists' && (
-          <ScientistsGallery onAskAI={handleAskAIFromChild} />
-        )}
-
-        {activeKnowledgeTab === 'equations' && (
-          <EquationLab onAskAI={handleAskAIFromChild} />
-        )}
-
-        {activeKnowledgeTab === 'cs' && (
-          <CSUniverse onAskAI={handleAskAIFromChild} />
-        )}
-
-        {activeKnowledgeTab === 'math' && (
-          <MathUniverse onAskAI={handleAskAIFromChild} />
-        )}
-
-        {activeKnowledgeTab === 'roadmaps' && (
-          <RoadmapsAndResources />
-        )}
-      </div>
+      )}
     </div>
   );
 };

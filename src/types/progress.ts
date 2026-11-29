@@ -5,6 +5,7 @@ export interface UserProfile {
   email: string;
   displayName: string;
   avatarUrl?: string;
+  phone?: string;
   preferredStyle: 'cartoon' | 'minimal' | 'chalkboard' | 'realistic';
   preferredLevel: 'simple' | 'detailed';
   isGuest?: boolean;
