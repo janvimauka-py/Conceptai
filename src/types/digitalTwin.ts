@@ -1,13 +1,52 @@
 // ============================================================================
-// ConceptAI — Digital Twin Lab Types & Schema Specification
+// ConceptAI — World Simulation Universe: Digital Twin Specification & Types
 // ============================================================================
 
-export type TwinEnvironmentId = 'smart_city' | 'smart_factory' | 'data_center';
+export type TwinEnvironmentId =
+  // Group 1: Urban Systems
+  | 'smart_city'
+  | 'smart_university'
+  // Group 2: Industry and Technology
+  | 'smart_factory'
+  | 'data_center'
+  | 'mining_facility'
+  | 'automotive_ev'
+  // Group 3: Transportation
+  | 'airport_hub'
+  | 'railway_network'
+  | 'ocean_port'
+  // Group 4: Environment and Energy
+  | 'smart_agriculture'
+  | 'renewable_energy'
+  | 'water_management'
+  | 'earth_climate'
+  // Group 5: Advanced Infrastructure
+  | 'hospital_facility'
+  | 'infrastructure_bridge'
+  | 'space_mission';
+
+export type EnvironmentGroupId =
+  | 'all'
+  | 'urban'
+  | 'industry'
+  | 'transportation'
+  | 'energy'
+  | 'advanced';
 
 export type SimulationHealth = 'optimal' | 'warning' | 'critical';
 
+export type ControlRoomMode =
+  | 'explore'
+  | 'control'
+  | 'what_if'
+  | 'failure'
+  | 'prediction'
+  | 'compare'
+  | 'mission'
+  | 'ai_explain';
+
 // ----------------------------------------------------------------------------
-// 1. SMART CITY TWIN TYPES
+// 1. SMART CITY TWIN SPECIFIC TYPES
 // ----------------------------------------------------------------------------
 export type CityWeather = 'sunny' | 'rainy' | 'heatwave' | 'night';
 export type TrafficSignalState = 'green' | 'yellow' | 'red';
@@ -30,7 +69,7 @@ export interface SmartCityState {
 }
 
 // ----------------------------------------------------------------------------
-// 2. SMART FACTORY TWIN TYPES
+// 2. SMART FACTORY TWIN SPECIFIC TYPES
 // ----------------------------------------------------------------------------
 export interface SmartFactoryState {
   isRunning: boolean;
@@ -49,7 +88,7 @@ export interface SmartFactoryState {
 }
 
 // ----------------------------------------------------------------------------
-// 3. DATA CENTER TWIN TYPES
+// 3. DATA CENTER TWIN SPECIFIC TYPES
 // ----------------------------------------------------------------------------
 export interface DataCenterState {
   serverWorkloadPercent: number; // 10 to 100%
@@ -67,7 +106,68 @@ export interface DataCenterState {
 }
 
 // ----------------------------------------------------------------------------
-// 4. WHAT-IF & MISSION ENGINE TYPES
+// Environment Metadata & Directory Entry
+// ----------------------------------------------------------------------------
+export interface EnvironmentMetadata {
+  id: TwinEnvironmentId;
+  name: string;
+  group: 'urban' | 'industry' | 'transportation' | 'energy' | 'advanced';
+  groupLabel: string;
+  tagline: string;
+  shortDescription: string;
+  accentColor: string; // hex color for card, glow and 3D highlights
+  badgeColor: string;
+  previewIcon: string;
+  experimentsCount: number;
+  featured?: boolean;
+  geographicLocation: {
+    name: string;
+    region: string;
+    lat: number;
+    lng: number;
+  };
+  keyComponents: string[];
+  primaryMetrics: Array<{
+    id: string;
+    label: string;
+    unit: string;
+  }>;
+}
+
+// ----------------------------------------------------------------------------
+// Universal Sensor Telemetry Record
+// ----------------------------------------------------------------------------
+export interface SensorReading {
+  id: string;
+  label: string;
+  value: number;
+  unit: string;
+  status: 'normal' | 'warning' | 'alert';
+  trend: 'up' | 'down' | 'stable';
+  minSafe: number;
+  maxSafe: number;
+  description: string;
+}
+
+// ----------------------------------------------------------------------------
+// Universal Inspectable 3D Object
+// ----------------------------------------------------------------------------
+export interface InspectableTwinObject {
+  id: string;
+  name: string;
+  category: string;
+  status: 'operational' | 'degraded' | 'offline' | 'standby' | 'alert' | 'nominal' | 'warning';
+  description: string;
+  specifications?: Record<string, string | number>;
+  technicalSpecs?: Record<string, string | number>;
+  liveMetrics?: Record<string, string | number>;
+  cascadeRisk?: string;
+  maintenanceSchedule?: string;
+  position?: [number, number, number];
+}
+
+// ----------------------------------------------------------------------------
+// What-If Scenario Option
 // ----------------------------------------------------------------------------
 export interface WhatIfScenarioOption {
   id: string;
@@ -79,6 +179,33 @@ export interface WhatIfScenarioOption {
   recommendedSolution: string;
 }
 
+// ----------------------------------------------------------------------------
+// Failure Simulation Option
+// ----------------------------------------------------------------------------
+export interface FailureScenarioOption {
+  id: string;
+  title: string;
+  severity: 'moderate' | 'severe' | 'catastrophic';
+  triggerParameter: string;
+  triggerValue: any;
+  consequences: string[];
+  recoveryProtocol: string[];
+}
+
+// ----------------------------------------------------------------------------
+// Predictive Projection
+// ----------------------------------------------------------------------------
+export interface PredictiveHorizon {
+  horizon: '1 Hour' | '6 Hours' | '24 Hours';
+  predictedEfficiency: number;
+  riskScore: number; // 0 - 100
+  potentialBottleneck: string;
+  preventativeAction: string;
+}
+
+// ----------------------------------------------------------------------------
+// Interactive Mission
+// ----------------------------------------------------------------------------
 export interface TwinMission {
   id: string;
   tier: 'beginner' | 'intermediate' | 'advanced';
@@ -87,6 +214,8 @@ export interface TwinMission {
   initialSetup: Record<string, any>;
   targetCriteria: string;
   isComplete: (state: any) => boolean;
+  scoreCalculation?: (state: any) => number; // 0 - 100 score
+  hints?: string[];
   feedback: {
     inProgress: string;
     completed: string;
@@ -94,12 +223,21 @@ export interface TwinMission {
   };
 }
 
-export interface InspectableTwinObject {
+// ----------------------------------------------------------------------------
+// Digital Twin Creator Specification (AI-Generated Worlds)
+// ----------------------------------------------------------------------------
+export interface CustomWorldSpec {
   id: string;
   name: string;
-  category: string;
-  position: [number, number, number];
-  description: string;
-  specifications: Record<string, string | number>;
-  status: 'nominal' | 'warning' | 'alert';
+  theme: string;
+  prompt: string;
+  layoutType: 'grid' | 'radial' | 'linear' | 'cluster';
+  skyColor: string;
+  groundColor: string;
+  lightingPreset: 'day' | 'sunset' | 'night' | 'cyberpunk';
+  buildingsCount: number;
+  machineryCount: number;
+  activeSensors: string[];
+  parameters: Record<string, number>;
+  createdTimestamp: number;
 }

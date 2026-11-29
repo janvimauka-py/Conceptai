@@ -2,7 +2,14 @@ import React, { useState, useEffect } from 'react';
 import {
   TwinEnvironmentId,
   InspectableTwinObject,
+  SmartCityState,
+  SmartFactoryState,
+  DataCenterState,
 } from '../../types/digitalTwin';
+import {
+  getEnvironmentMetadata,
+  ENVIRONMENTS_CATALOG,
+} from '../../services/simulationEngines/environmentsCatalog';
 import {
   INITIAL_CITY_STATE,
   computeCitySimulation,
@@ -21,23 +28,16 @@ import { SmartFactoryCanvas } from './smartFactory/SmartFactoryCanvas';
 import { SmartFactoryControls } from './smartFactory/SmartFactoryControls';
 import { DataCenterCanvas } from './dataCenter/DataCenterCanvas';
 import { DataCenterControls } from './dataCenter/DataCenterControls';
-import { SensorTelemetryDashboard } from './shared/SensorTelemetryDashboard';
-import { WhatIfSimulator } from './shared/WhatIfSimulator';
-import { TwinMissionSystem } from './shared/TwinMissionSystem';
-import { TwinAnalyticsPanel } from './shared/TwinAnalyticsPanel';
-import { TwinAIAssistant } from './shared/TwinAIAssistant';
+import { UniversalProceduralCanvas } from './canvases/UniversalProceduralCanvas';
+import { UniversalControlRoom } from './controlRoom/UniversalControlRoom';
 import { ObjectInspectionModal } from './shared/ObjectInspectionModal';
 import {
-  Building2,
-  Factory,
-  Server,
   ArrowLeft,
   Activity,
-  HelpCircle,
-  Target,
-  BarChart2,
-  Bot,
-  Boxes,
+  Layers,
+  MapPin,
+  ChevronDown,
+  Sparkles,
 } from 'lucide-react';
 
 interface EnvironmentViewerProps {
@@ -51,271 +51,217 @@ export const EnvironmentViewer: React.FC<EnvironmentViewerProps> = ({
   onBackToHub,
   onSwitchEnvironment,
 }) => {
-  const [activeTab, setActiveTab] = useState<
-    'simulation' | 'sensors' | 'what_if' | 'missions' | 'analytics' | 'assistant'
-  >('simulation');
+  const metadata = getEnvironmentMetadata(environment);
 
-  // Simulation states
-  const [cityState, setCityState] = useState(INITIAL_CITY_STATE);
-  const [factoryState, setFactoryState] = useState(INITIAL_FACTORY_STATE);
-  const [dataCenterState, setDataCenterState] = useState(INITIAL_DATACENTER_STATE);
+  // Typed Simulation states
+  const [cityState, setCityState] = useState<SmartCityState>(INITIAL_CITY_STATE);
+  const [factoryState, setFactoryState] = useState<SmartFactoryState>(INITIAL_FACTORY_STATE);
+  const [dataCenterState, setDataCenterState] = useState<DataCenterState>(INITIAL_DATACENTER_STATE);
+  const [generalState, setGeneralState] = useState<Record<string, any>>({
+    primaryVar1: 78,
+    primaryVar2: 125,
+    primaryVar3: 88,
+    primaryVar4: 1.2,
+    health: 'optimal',
+  });
+
   const [inspectedObject, setInspectedObject] = useState<InspectableTwinObject | null>(null);
+  const [selectorOpen, setSelectorOpen] = useState(false);
 
-  // Dynamic state updates via simulation engines
+  // Compute live physics
   useEffect(() => {
     if (environment === 'smart_city') {
-      setCityState((prev) => computeCitySimulation(prev));
+      setCityState((prev: SmartCityState) => computeCitySimulation(prev));
     } else if (environment === 'smart_factory') {
-      setFactoryState((prev) => computeFactorySimulation(prev));
-    } else {
-      setDataCenterState((prev) => computeDataCenterSimulation(prev));
+      setFactoryState((prev: SmartFactoryState) => computeFactorySimulation(prev));
+    } else if (environment === 'data_center') {
+      setDataCenterState((prev: DataCenterState) => computeDataCenterSimulation(prev));
     }
   }, [environment]);
 
-  const currentHealth =
-    environment === 'smart_city'
-      ? cityState.health
-      : environment === 'smart_factory'
-      ? factoryState.health
-      : dataCenterState.health;
+  // Handle generic parameter update
+  const handleUpdateParam = (key: string, value: any) => {
+    if (environment === 'smart_city') {
+      setCityState((prev: SmartCityState) => computeCitySimulation({ ...prev, [key]: value }));
+    } else if (environment === 'smart_factory') {
+      setFactoryState((prev: SmartFactoryState) => computeFactorySimulation({ ...prev, [key]: value }));
+    } else if (environment === 'data_center') {
+      setDataCenterState((prev: DataCenterState) => computeDataCenterSimulation({ ...prev, [key]: value }));
+    } else {
+      setGeneralState((prev: Record<string, any>) => ({ ...prev, [key]: value }));
+    }
+  };
 
   const currentSimulationState =
     environment === 'smart_city'
       ? cityState
       : environment === 'smart_factory'
       ? factoryState
-      : dataCenterState;
-
-  const envTitles = {
-    smart_city: 'Smart City Twin',
-    smart_factory: 'Smart Factory Twin',
-    data_center: 'Data Center Twin',
-  };
-
-  const tabs: Array<{
-    id: 'simulation' | 'sensors' | 'what_if' | 'missions' | 'analytics' | 'assistant';
-    label: string;
-    icon: React.ReactNode;
-  }> = [
-    { id: 'simulation', label: '3D Simulation', icon: <Boxes className="w-4 h-4" /> },
-    { id: 'sensors', label: 'Live Sensors', icon: <Activity className="w-4 h-4" /> },
-    { id: 'what_if', label: 'What-If Lab', icon: <HelpCircle className="w-4 h-4" /> },
-    { id: 'missions', label: 'Missions', icon: <Target className="w-4 h-4" /> },
-    { id: 'analytics', label: 'Analytics', icon: <BarChart2 className="w-4 h-4" /> },
-    { id: 'assistant', label: 'AI Assistant', icon: <Bot className="w-4 h-4" /> },
-  ];
+      : environment === 'data_center'
+      ? dataCenterState
+      : generalState;
 
   return (
-    <div className="space-y-6 pb-12 animate-fade-in">
-      {/* Top Navigation & Status Bar */}
-      <div className="bg-white rounded-card-lg p-4 md:p-5 shadow-soft border border-white/60 flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-6 pb-16 animate-fade-in">
+      {/* Top Header Bar */}
+      <div className="glass-panel rounded-card-lg p-5 md:p-6 shadow-soft border border-white/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center space-x-3">
           <button
             onClick={onBackToHub}
-            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-conceptText transition-all"
-            title="Return to Digital Twin Lab Hub"
+            className="p-2.5 rounded-2xl bg-white hover:bg-conceptBg text-conceptText shadow-xs border border-gray-200/80 transition-all hover:scale-105"
+            title="Return to World Universe Hub"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-5 h-5 text-electricBlue" />
           </button>
+
           <div>
             <div className="flex items-center space-x-2">
-              <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800">
-                Active Twin Environment
-              </span>
               <span
-                className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${
-                  currentHealth === 'optimal'
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : currentHealth === 'warning'
-                    ? 'bg-amber-100 text-amber-800'
-                    : 'bg-red-100 text-red-800 animate-pulse'
-                }`}
+                className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider"
+                style={{
+                  color: metadata.accentColor,
+                  backgroundColor: `${metadata.accentColor}18`,
+                }}
               >
-                Health: {currentHealth}
+                {metadata.groupLabel}
+              </span>
+              <span className="flex items-center space-x-1 text-xs text-conceptText-muted font-mono">
+                <MapPin className="w-3 h-3 text-coralOrange" />
+                <span>{metadata.geographicLocation.name}</span>
               </span>
             </div>
-            <h2 className="text-lg md:text-xl font-bold text-conceptText mt-0.5">
-              {envTitles[environment]}
-            </h2>
+
+            <div className="flex items-center space-x-2 mt-1">
+              <h1 className="text-xl md:text-2xl font-black text-conceptText">
+                {metadata.name}
+              </h1>
+
+              {/* Quick Dropdown Environment Switcher */}
+              <div className="relative">
+                <button
+                  onClick={() => setSelectorOpen(!selectorOpen)}
+                  className="p-1 rounded-lg hover:bg-black/5 text-conceptText-muted transition-all"
+                  title="Switch Environment"
+                >
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+
+                {selectorOpen && (
+                  <div className="absolute top-8 left-0 w-64 max-h-80 overflow-y-auto rounded-2xl glass-panel p-2 shadow-soft-xl border border-white/80 z-50 space-y-1">
+                    <span className="text-[10px] font-bold uppercase text-conceptText-muted px-2 py-1 block">
+                      Switch Simulation
+                    </span>
+                    {ENVIRONMENTS_CATALOG.map((e) => (
+                      <button
+                        key={e.id}
+                        onClick={() => {
+                          onSwitchEnvironment(e.id);
+                          setSelectorOpen(false);
+                        }}
+                        className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-between ${
+                          e.id === environment
+                            ? 'bg-electricBlue text-white shadow-glow-primary'
+                            : 'text-conceptText hover:bg-conceptBg'
+                        }`}
+                      >
+                        <span>{e.name}</span>
+                        <span className="text-[10px] opacity-75">{e.groupLabel.split(' ')[0]}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+            <p className="text-xs text-conceptText-muted mt-0.5 max-w-xl">{metadata.tagline}</p>
           </div>
         </div>
 
-        {/* Quick Switcher Between Environments */}
-        <div className="flex items-center space-x-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200">
-          <button
-            onClick={() => onSwitchEnvironment('smart_city')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-              environment === 'smart_city'
-                ? 'bg-white text-cyan-700 shadow-xs'
-                : 'text-slate-600 hover:text-conceptText'
-            }`}
-          >
-            <Building2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Smart City</span>
-          </button>
-
-          <button
-            onClick={() => onSwitchEnvironment('smart_factory')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-              environment === 'smart_factory'
-                ? 'bg-white text-cyan-700 shadow-xs'
-                : 'text-slate-600 hover:text-conceptText'
-            }`}
-          >
-            <Factory className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Smart Factory</span>
-          </button>
-
-          <button
-            onClick={() => onSwitchEnvironment('data_center')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-              environment === 'data_center'
-                ? 'bg-white text-cyan-700 shadow-xs'
-                : 'text-slate-600 hover:text-conceptText'
-            }`}
-          >
-            <Server className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Data Center</span>
-          </button>
+        {/* Live System Equilibrium Badge */}
+        <div className="flex items-center space-x-3">
+          <div className="p-3 rounded-2xl bg-white border border-gray-200/80 shadow-xs flex items-center space-x-2.5">
+            <Activity className="w-4 h-4 text-mintGreen animate-pulse" />
+            <div>
+              <div className="text-[10px] uppercase font-bold text-conceptText-muted">System State</div>
+              <div className="text-xs font-black text-mintGreen-hover uppercase font-mono">
+                {currentSimulationState?.health || 'Optimal'}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Feature Tabs Bar */}
-      <div className="flex items-center space-x-2 overflow-x-auto no-scrollbar pb-1">
-        {tabs.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center space-x-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex-shrink-0 border ${
-                isActive
-                  ? 'bg-cyan-600 text-white border-cyan-600 shadow-sm'
-                  : 'bg-white text-conceptText hover:bg-slate-50 border-slate-200'
-              }`}
-            >
-              {tab.icon}
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* TAB 1: 3D SIMULATION & CONTROLS */}
-      {activeTab === 'simulation' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 h-[480px] md:h-[560px]">
-            {environment === 'smart_city' && (
-              <SmartCityCanvas
-                state={cityState}
-                onSelectObject={(obj) => setInspectedObject(obj)}
-              />
-            )}
-            {environment === 'smart_factory' && (
-              <SmartFactoryCanvas
-                state={factoryState}
-                onSelectObject={(obj) => setInspectedObject(obj)}
-              />
-            )}
-            {environment === 'data_center' && (
-              <DataCenterCanvas
-                state={dataCenterState}
-                onSelectObject={(obj) => setInspectedObject(obj)}
-              />
-            )}
-          </div>
-
+      {/* 3D Simulation Canvas */}
+      <div className="w-full">
+        {environment === 'smart_city' && (
           <div className="space-y-4">
-            {environment === 'smart_city' && (
-              <SmartCityControls
-                state={cityState}
-                onChangeState={(updater) => setCityState((prev) => computeCitySimulation(updater(prev)))}
-              />
-            )}
-            {environment === 'smart_factory' && (
-              <SmartFactoryControls
-                state={factoryState}
-                onChangeState={(updater) => setFactoryState((prev) => computeFactorySimulation(updater(prev)))}
-              />
-            )}
-            {environment === 'data_center' && (
-              <DataCenterControls
-                state={dataCenterState}
-                onChangeState={(updater) => setDataCenterState((prev) => computeDataCenterSimulation(updater(prev)))}
-              />
-            )}
+            <SmartCityCanvas
+              state={cityState}
+              onSelectObject={(obj) => setInspectedObject(obj)}
+            />
+            <SmartCityControls
+              state={cityState}
+              onChangeState={(updater) =>
+                setCityState((prev) => computeCitySimulation(updater(prev)))
+              }
+            />
           </div>
-        </div>
-      )}
+        )}
 
-      {/* TAB 2: LIVE SENSORS */}
-      {activeTab === 'sensors' && (
-        <SensorTelemetryDashboard
-          environment={environment}
-          cityState={cityState}
-          factoryState={factoryState}
-          dataCenterState={dataCenterState}
-        />
-      )}
+        {environment === 'smart_factory' && (
+          <div className="space-y-4">
+            <SmartFactoryCanvas
+              state={factoryState}
+              onSelectObject={(obj) => setInspectedObject(obj)}
+            />
+            <SmartFactoryControls
+              state={factoryState}
+              onChangeState={(updater) =>
+                setFactoryState((prev) => computeFactorySimulation(updater(prev)))
+              }
+            />
+          </div>
+        )}
 
-      {/* TAB 3: WHAT-IF SIMULATOR */}
-      {activeTab === 'what_if' && (
-        <WhatIfSimulator
-          environment={environment}
-          onApplyChanges={(changes) => {
-            if (environment === 'smart_city') {
-              setCityState((prev) => computeCitySimulation({ ...prev, ...changes }));
-            } else if (environment === 'smart_factory') {
-              setFactoryState((prev) => computeFactorySimulation({ ...prev, ...changes }));
-            } else {
-              setDataCenterState((prev) => computeDataCenterSimulation({ ...prev, ...changes }));
-            }
-          }}
-          onReset={() => {
-            if (environment === 'smart_city') setCityState(INITIAL_CITY_STATE);
-            else if (environment === 'smart_factory') setFactoryState(INITIAL_FACTORY_STATE);
-            else setDataCenterState(INITIAL_DATACENTER_STATE);
-          }}
-        />
-      )}
+        {environment === 'data_center' && (
+          <div className="space-y-4">
+            <DataCenterCanvas
+              state={dataCenterState}
+              onSelectObject={(obj) => setInspectedObject(obj)}
+            />
+            <DataCenterControls
+              state={dataCenterState}
+              onChangeState={(updater) =>
+                setDataCenterState((prev) => computeDataCenterSimulation(updater(prev)))
+              }
+            />
+          </div>
+        )}
 
-      {/* TAB 4: MISSIONS */}
-      {activeTab === 'missions' && (
-        <TwinMissionSystem
-          environment={environment}
-          currentState={currentSimulationState}
-          onApplyInitialSetup={(setup) => {
-            if (environment === 'smart_city') {
-              setCityState((prev) => computeCitySimulation({ ...prev, ...setup }));
-            } else if (environment === 'smart_factory') {
-              setFactoryState((prev) => computeFactorySimulation({ ...prev, ...setup }));
-            } else {
-              setDataCenterState((prev) => computeDataCenterSimulation({ ...prev, ...setup }));
-            }
-          }}
-        />
-      )}
+        {/* Specialized Canvases for remaining 13 environments */}
+        {![
+          'smart_city',
+          'smart_factory',
+          'data_center',
+        ].includes(environment) && (
+          <UniversalProceduralCanvas
+            environmentId={environment}
+            state={currentSimulationState}
+            onInspectObject={(obj) => setInspectedObject(obj)}
+            accentColor={metadata.accentColor}
+          />
+        )}
+      </div>
 
-      {/* TAB 5: ANALYTICS */}
-      {activeTab === 'analytics' && (
-        <TwinAnalyticsPanel
-          environment={environment}
-          cityState={cityState}
-          factoryState={factoryState}
-          dataCenterState={dataCenterState}
-        />
-      )}
+      {/* Universal Simulation Control Room (Explore, Control, What-If, Failure, Prediction, Compare, Mission, AI Explain) */}
+      <UniversalControlRoom
+        environment={metadata}
+        state={currentSimulationState}
+        onUpdateState={handleUpdateParam}
+        selectedObject={inspectedObject}
+        onClearSelectedObject={() => setInspectedObject(null)}
+      />
 
-      {/* TAB 6: AI ASSISTANT */}
-      {activeTab === 'assistant' && (
-        <TwinAIAssistant
-          environment={environment}
-          currentState={currentSimulationState}
-          selectedObject={inspectedObject}
-        />
-      )}
-
-      {/* Object Inspection Popup Modal */}
+      {/* Inspection Modal on direct click */}
       {inspectedObject && (
         <ObjectInspectionModal
           object={inspectedObject}

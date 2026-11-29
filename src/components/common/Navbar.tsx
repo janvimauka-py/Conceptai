@@ -37,20 +37,20 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onSelectTab, onOpenAu
           onClick={() => handleNavClick('home')}
           className="flex items-center space-x-2.5 cursor-pointer select-none group"
         >
-          <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-conceptPrimary to-conceptAccent flex items-center justify-center text-white shadow-soft group-hover:scale-105 transition-all">
-            <Box className="w-5 h-5" />
+          <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-electricBlue via-vibrantViolet to-aquaCyan flex items-center justify-center text-white shadow-glow-primary group-hover:scale-105 transition-all">
+            <Boxes className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center space-x-1.5">
               <span className="font-extrabold text-base md:text-lg tracking-tight text-conceptText">
-                Concept<span className="text-conceptPrimary">AI</span>
+                Concept<span className="text-electricBlue">AI</span>
               </span>
-              <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-conceptSecondary/20 text-conceptText">
-                3D Studio
+              <span className="text-[10px] uppercase font-black tracking-wider px-2 py-0.5 rounded-full bg-electricBlue/10 text-electricBlue border border-electricBlue/20">
+                Simulation Universe
               </span>
             </div>
-            <p className="hidden sm:block text-[10px] text-conceptText-muted font-medium -mt-1">
-              Understand. Visualize. Master.
+            <p className="hidden sm:block text-[10px] text-conceptText-muted font-medium -mt-0.5">
+              Explore. Simulate. Experiment. Understand.
             </p>
           </div>
         </div>

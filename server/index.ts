@@ -529,6 +529,72 @@ Your role:
   return res.json({ reply });
 });
 
+// POST: Digital Twin Creator Endpoint ("Create Your Own World")
+app.post('/api/create-world', async (req, res) => {
+  const { prompt } = req.body;
+  if (!prompt || typeof prompt !== 'string' || prompt.trim().length < 3) {
+    return res.status(400).json({ error: 'Please enter a description for your custom digital twin world.' });
+  }
+
+  const p = prompt.toLowerCase();
+  let baseTheme = 'Industrial Cybernetic Lab';
+  let layout: 'grid' | 'radial' | 'linear' | 'cluster' = 'grid';
+  let sky = '#0F172A';
+  let ground = '#1E293B';
+  let preset: 'day' | 'sunset' | 'night' | 'cyberpunk' = 'day';
+  let sensors = ['Primary Power Draw (kW)', 'Thermal Index (°C)', 'Flow Rate', 'Vibration (mm/s)'];
+
+  if (p.includes('hospital') || p.includes('medical') || p.includes('clinic')) {
+    baseTheme = 'Advanced Smart Hospital Campus';
+    layout = 'cluster';
+    preset = 'day';
+    sensors = ['Emergency Bed Occupancy', 'Medical Oxygen Pressure (kPa)', 'Trauma Door-to-Doctor (min)', 'HVAC Cleanroom Pressure'];
+  } else if (p.includes('energy') || p.includes('solar') || p.includes('wind') || p.includes('battery')) {
+    baseTheme = 'Hybrid Clean Microgrid Plant';
+    layout = 'radial';
+    preset = 'sunset';
+    sensors = ['Clean Inverter Generation (MW)', 'BESS Battery Storage (%)', 'Grid Frequency (Hz)', 'Wind Anemometer (m/s)'];
+  } else if (p.includes('university') || p.includes('campus') || p.includes('school')) {
+    baseTheme = 'Autonomous Smart Campus';
+    layout = 'cluster';
+    preset = 'day';
+    sensors = ['Student Population Density', 'Library Chilled HVAC (kW)', 'Indoor CO2 (ppm)', 'Shuttle Fleet Active'];
+  } else if (p.includes('warehouse') || p.includes('logistics') || p.includes('shipping')) {
+    baseTheme = 'Automated Robotic Fulfillment Hub';
+    layout = 'linear';
+    preset = 'night';
+    sensors = ['Sorted Units / Hour', 'AGV Fleet Active', 'High-Bay Rack Utilization (%)', 'Belt Speed (m/s)'];
+  } else if (p.includes('space') || p.includes('orbit') || p.includes('lunar') || p.includes('mars')) {
+    baseTheme = 'Exoplanetary Habitation Base';
+    layout = 'radial';
+    preset = 'cyberpunk';
+    sensors = ['Life Support O2 Level', 'Radiation Shield Integrity', 'Solar Array Flux (W)', 'Comms Latency (ms)'];
+  }
+
+  const customWorld = {
+    id: `custom_${Date.now()}`,
+    name: prompt.length > 40 ? `${prompt.slice(0, 36)}...` : prompt,
+    theme: baseTheme,
+    prompt: prompt.trim(),
+    layoutType: layout,
+    skyColor: sky,
+    groundColor: ground,
+    lightingPreset: preset,
+    buildingsCount: 6,
+    machineryCount: 4,
+    activeSensors: sensors,
+    parameters: {
+      primaryVar1: 80,
+      primaryVar2: 135,
+      primaryVar3: 92,
+      primaryVar4: 1.4,
+    },
+    createdTimestamp: Date.now(),
+  };
+
+  return res.json({ world: customWorld });
+});
+
 app.listen(PORT, () => {
   console.log(`ConceptAI Backend API running on port ${PORT}`);
 });
