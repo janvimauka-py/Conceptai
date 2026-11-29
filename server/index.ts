@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import { StoryboardSchema } from '../src/types/storyboard';
 import { AIPuzzleQuestionSchema } from '../src/types/puzzles';
+import { z } from 'zod';
 
 dotenv.config();
 
@@ -55,7 +56,7 @@ app.post('/api/validate-question', (req, res) => {
   });
 });
 
-// Helper for Curated High-Fidelity Fallback Storyboards when API key is unconfigured or rate limited
+// Curated Fallback Storyboards
 function getCuratedStoryboard(topic: string, style = 'cartoon', level = 'simple') {
   const lower = topic.toLowerCase();
 
@@ -74,22 +75,8 @@ function getCuratedStoryboard(topic: string, style = 'cartoon', level = 'simple'
           narrationText: 'When a function calls itself, execution pauses and a fresh frame is pushed onto the system call stack with its own local variables.',
           camera: { type: 'orbit', target: [0, 0, 0], position: [0, 4, 9], duration: 8 },
           objects: [
-            {
-              id: 'frame_1',
-              assetType: 'stack_plate',
-              label: 'factorial(3)',
-              initialPosition: [0, -1.5, 0],
-              color: '#7479D8',
-              actions: [{ type: 'fade_in', duration: 1.5 }],
-            },
-            {
-              id: 'pointer_1',
-              assetType: 'pointer_arrow',
-              label: 'Stack Pointer',
-              initialPosition: [2.5, -1.5, 0],
-              color: '#8CCFD4',
-              actions: [{ type: 'move', duration: 1, targetPosition: [2.5, -0.5, 0] }],
-            },
+            { id: 'frame_1', assetType: 'stack_plate', label: 'factorial(3)', initialPosition: [0, -1.5, 0], color: '#7479D8', actions: [{ type: 'fade_in', duration: 1.5 }] },
+            { id: 'pointer_1', assetType: 'pointer_arrow', label: 'Stack Pointer', initialPosition: [2.5, -1.5, 0], color: '#8CCFD4', actions: [{ type: 'move', duration: 1, targetPosition: [2.5, -0.5, 0] }] },
           ],
         },
         {
@@ -99,29 +86,9 @@ function getCuratedStoryboard(topic: string, style = 'cartoon', level = 'simple'
           narrationText: 'Each recursive step stacks another activation record. Here, factorial of two is waiting for factorial of one.',
           camera: { type: 'zoom_in', target: [0, 0, 0], position: [0, 3, 7], duration: 9 },
           objects: [
-            {
-              id: 'frame_1',
-              assetType: 'stack_plate',
-              label: 'factorial(3)',
-              initialPosition: [0, -1.5, 0],
-              color: '#7479D8',
-            },
-            {
-              id: 'frame_2',
-              assetType: 'stack_plate',
-              label: 'factorial(2)',
-              initialPosition: [0, -0.2, 0],
-              color: '#8CCFD4',
-              actions: [{ type: 'fade_in', duration: 1.2 }],
-            },
-            {
-              id: 'frame_3',
-              assetType: 'stack_plate',
-              label: 'factorial(1)',
-              initialPosition: [0, 1.1, 0],
-              color: '#B5A4F3',
-              actions: [{ type: 'fade_in', duration: 1.5, delay: 1.5 }],
-            },
+            { id: 'frame_1', assetType: 'stack_plate', label: 'factorial(3)', initialPosition: [0, -1.5, 0], color: '#7479D8' },
+            { id: 'frame_2', assetType: 'stack_plate', label: 'factorial(2)', initialPosition: [0, -0.2, 0], color: '#8CCFD4', actions: [{ type: 'fade_in', duration: 1.2 }] },
+            { id: 'frame_3', assetType: 'stack_plate', label: 'factorial(1)', initialPosition: [0, 1.1, 0], color: '#B5A4F3', actions: [{ type: 'fade_in', duration: 1.5, delay: 1.5 }] },
           ],
         },
         {
@@ -131,22 +98,8 @@ function getCuratedStoryboard(topic: string, style = 'cartoon', level = 'simple'
           narrationText: 'The base condition stops further descent. Factorial of one immediately returns one without spawning more calls.',
           camera: { type: 'orbit', target: [0, 0.5, 0], position: [2, 2.5, 6], duration: 9 },
           objects: [
-            {
-              id: 'frame_3',
-              assetType: 'stack_plate',
-              label: 'Base Case: Return 1',
-              initialPosition: [0, 1.1, 0],
-              color: '#36A879',
-              actions: [{ type: 'glow', duration: 2 }],
-            },
-            {
-              id: 'val_1',
-              assetType: 'number_block',
-              label: '1',
-              initialPosition: [0, 2.2, 0],
-              color: '#36A879',
-              actions: [{ type: 'fade_in', duration: 1 }],
-            },
+            { id: 'frame_3', assetType: 'stack_plate', label: 'Base Case: Return 1', initialPosition: [0, 1.1, 0], color: '#36A879', actions: [{ type: 'glow', duration: 2 }] },
+            { id: 'val_1', assetType: 'number_block', label: '1', initialPosition: [0, 2.2, 0], color: '#36A879', actions: [{ type: 'fade_in', duration: 1 }] },
           ],
         },
         {
@@ -156,22 +109,8 @@ function getCuratedStoryboard(topic: string, style = 'cartoon', level = 'simple'
           narrationText: 'As each call finishes, its frame pops off the stack, passing its evaluated return value down to resolve the pending multiplication.',
           camera: { type: 'pan', target: [0, 0, 0], position: [-2, 2, 7], duration: 10 },
           objects: [
-            {
-              id: 'frame_1',
-              assetType: 'stack_plate',
-              label: 'Result: 3 * 2 = 6',
-              initialPosition: [0, -1.5, 0],
-              color: '#36A879',
-              actions: [{ type: 'glow', duration: 2 }],
-            },
-            {
-              id: 'res_cube',
-              assetType: 'cube',
-              label: 'Final: 6',
-              initialPosition: [0, 0.5, 0],
-              color: '#7479D8',
-              actions: [{ type: 'scale', duration: 1.5, targetScale: [1.3, 1.3, 1.3] }],
-            },
+            { id: 'frame_1', assetType: 'stack_plate', label: 'Result: 3 * 2 = 6', initialPosition: [0, -1.5, 0], color: '#36A879', actions: [{ type: 'glow', duration: 2 }] },
+            { id: 'res_cube', assetType: 'cube', label: 'Final: 6', initialPosition: [0, 0.5, 0], color: '#7479D8', actions: [{ type: 'scale', duration: 1.5, targetScale: [1.3, 1.3, 1.3] }] },
           ],
         },
       ],
@@ -193,83 +132,6 @@ function getCuratedStoryboard(topic: string, style = 'cartoon', level = 'simple'
     };
   }
 
-  if (lower.includes('binary search')) {
-    return {
-      conceptTitle: 'Binary Search: Divide and Conquer in 3D',
-      category: 'Data Structures and Algorithms',
-      explanationLevel: level,
-      visualStyle: style,
-      summary: 'Binary Search rapidly finds a target in a sorted collection by halving the search space on each comparison, achieving O(log N) efficiency.',
-      scenes: [
-        {
-          sceneIndex: 0,
-          title: 'The Sorted Array',
-          durationSeconds: 8,
-          narrationText: 'Binary search requires sorted data. Here we examine a 7-element array, searching for the value 42.',
-          camera: { type: 'static', target: [0, 0, 0], position: [0, 3, 9], duration: 8 },
-          objects: [
-            { id: 'b_0', assetType: 'number_block', label: '10', initialPosition: [-4.5, 0, 0], color: '#7479D8' },
-            { id: 'b_1', assetType: 'number_block', label: '18', initialPosition: [-3, 0, 0], color: '#7479D8' },
-            { id: 'b_2', assetType: 'number_block', label: '24', initialPosition: [-1.5, 0, 0], color: '#7479D8' },
-            { id: 'b_3', assetType: 'number_block', label: '42', initialPosition: [0, 0, 0], color: '#7479D8' },
-            { id: 'b_4', assetType: 'number_block', label: '55', initialPosition: [1.5, 0, 0], color: '#7479D8' },
-            { id: 'b_5', assetType: 'number_block', label: '67', initialPosition: [3, 0, 0], color: '#7479D8' },
-            { id: 'b_6', assetType: 'number_block', label: '89', initialPosition: [4.5, 0, 0], color: '#7479D8' },
-          ],
-        },
-        {
-          sceneIndex: 1,
-          title: 'Pointers: Low, Mid, High',
-          durationSeconds: 9,
-          narrationText: 'Low points to index 0, High to index 6. We compute the midpoint at index 3: (0 + 6) / 2.',
-          camera: { type: 'orbit', target: [0, 0, 0], position: [0, 3.5, 8], duration: 9 },
-          objects: [
-            { id: 'b_3', assetType: 'number_block', label: 'Mid: 42', initialPosition: [0, 0, 0], color: '#8CCFD4', actions: [{ type: 'glow', duration: 1.5 }] },
-            { id: 'p_low', assetType: 'pointer_arrow', label: 'Low', initialPosition: [-4.5, 1.8, 0], color: '#36A879' },
-            { id: 'p_mid', assetType: 'pointer_arrow', label: 'Mid', initialPosition: [0, 1.8, 0], color: '#8CCFD4' },
-            { id: 'p_high', assetType: 'pointer_arrow', label: 'High', initialPosition: [4.5, 1.8, 0], color: '#E66C70' },
-          ],
-        },
-        {
-          sceneIndex: 2,
-          title: 'Comparison & Instant Match',
-          durationSeconds: 8,
-          narrationText: 'The midpoint value 42 equals our search target! In just one step, the search is complete.',
-          camera: { type: 'zoom_in', target: [0, 0, 0], position: [0, 1.5, 5], duration: 8 },
-          objects: [
-            { id: 'b_3', assetType: 'number_block', label: 'FOUND: 42', initialPosition: [0, 0, 0], color: '#36A879', actions: [{ type: 'scale', duration: 1.5, targetScale: [1.3, 1.3, 1.3] }] },
-          ],
-        },
-        {
-          sceneIndex: 3,
-          title: 'Logarithmic Scalability',
-          durationSeconds: 10,
-          narrationText: 'Even across one billion items, binary search requires no more than thirty comparisons.',
-          camera: { type: 'orbit', target: [0, 0, 0], position: [2, 3, 7], duration: 10 },
-          objects: [
-            { id: 'graph_node_1', assetType: 'graph_node', label: 'O(log N)', initialPosition: [0, 0.5, 0], color: '#7479D8', actions: [{ type: 'rotate', duration: 6 }] },
-          ],
-        },
-      ],
-      quiz: [
-        {
-          question: 'What is the mandatory prerequisite for applying binary search on an array?',
-          options: ['All elements must be prime', 'Array must be sorted', 'Array must contain unique numbers', 'Memory must be contiguous'],
-          correctOptionIndex: 1,
-          explanation: 'Binary search relies on sorting to determine whether the target lies in the left or right partition.',
-        },
-        {
-          question: 'What is the time complexity of binary search on N elements?',
-          options: ['O(N)', 'O(N^2)', 'O(log N)', 'O(1)'],
-          correctOptionIndex: 2,
-          explanation: 'Because the search range is halved at each step, binary search runs in O(log N) logarithmic time.',
-        },
-      ],
-      realWorldApplication: 'Powers database B-Tree index lookups, git bisect debugging, and spatial coordinate querying in gaming engines.',
-    };
-  }
-
-  // General default high-quality storyboard for any concept (Deadlock, Neural Network, Compiler, etc.)
   return {
     conceptTitle: topic,
     category: 'Computer Science & Engineering',
@@ -337,11 +199,224 @@ function getCuratedStoryboard(topic: string, style = 'cartoon', level = 'simple'
         explanation: 'Breaking systems into modular, testable components prevents cascading failures and simplifies debugging.',
       },
     ],
-    realWorldApplication: `Essential in production distributed architectures, algorithmic trading, compiler optimization, and embedded systems.`,
+    realWorldApplication: `Essential in production distributed architectures, compiler optimization, and embedded systems.`,
   };
 }
 
-// POST: Generate Storyboard via Grok or Curated Engine
+// Procedural Non-Repeating Question Bank across all 6 Categories & 3 Difficulties
+const COMPREHENSIVE_QUESTION_REGISTRY = [
+  // VERBAL REASONING
+  {
+    id: 'vr_syllogism_01',
+    category: 'verbal_reasoning',
+    difficulty: 'easy',
+    question: 'Statement: All trees are plants. All oaks are trees. Conclusion: All oaks are plants. Is this deduction valid?',
+    options: ['Definitely True', 'Definitely False', 'Probably True', 'Cannot be determined'],
+    correctAnswer: 'Definitely True',
+    explanation: 'By transitive property of set inclusion: Oaks ⊂ Trees ⊂ Plants, therefore Oaks ⊂ Plants.',
+    hints: ['Draw concentric Venn diagrams of Oaks inside Trees inside Plants.'],
+    expectedReasoning: 'Transitive categorical syllogism.',
+  },
+  {
+    id: 'vr_blood_01',
+    category: 'verbal_reasoning',
+    difficulty: 'medium',
+    question: 'Pointing to a portrait, a woman says: "His mother is the only daughter of my mother." Who is the person in the portrait?',
+    options: ['Her Brother', 'Her Son', 'Her Father', 'Her Nephew'],
+    correctAnswer: 'Her Son',
+    explanation: '"The only daughter of my mother" refers to the speaker herself. Thus, the boy\'s mother is the speaker, making him her son.',
+    hints: ['Analyze "only daughter of my mother" from the perspective of the female speaker.'],
+    expectedReasoning: 'Deconstruct nested relative clauses from the inside out.',
+  },
+  {
+    id: 'vr_coding_01',
+    category: 'verbal_reasoning',
+    difficulty: 'hard',
+    question: 'In a cipher, LOGIC is coded as OLFRP. Under the exact same offset transformation, how is REASON coded?',
+    options: ['UHXVRQ', 'UGWVOQ', 'TJBTQP', 'UHBVSP'],
+    correctAnswer: 'UHXVRQ',
+    explanation: 'Each letter is shifted forward by +3 positions: L+3=O, O+3=R, G+3=J... For REASON: R+3=U, E+3=H, A+3=D... (R+3=U, E+3=H, A+3=X if Caesar +3 modulo). U, H, X, V, R, Q.',
+    hints: ['Check the alphabetical position difference between L (12) and O (15).'],
+    expectedReasoning: 'Caesar cipher shift verification.',
+  },
+
+  // SPATIAL REASONING
+  {
+    id: 'sr_dice_opp_01',
+    category: 'spatial_reasoning',
+    difficulty: 'easy',
+    question: 'A standard die has numbers 1 through 6. What is the sum of any pair of directly opposite faces?',
+    options: ['6', '7', '8', '9'],
+    correctAnswer: '7',
+    explanation: 'In standard cubic dice, opposite faces always sum to 7: (1+6, 2+5, 3+4).',
+    hints: ['1 is opposite 6, 2 is opposite 5. What is the sum?'],
+    expectedReasoning: 'Fundamental invariant of standard cubic net geometry.',
+  },
+  {
+    id: 'sr_cube_cut_01',
+    category: 'spatial_reasoning',
+    difficulty: 'medium',
+    question: 'A 3x3x3 solid wooden cube is painted red on all 6 outside faces and cut into 27 small 1x1x1 unit cubes. How many small cubes have ZERO painted faces?',
+    options: ['0', '1', '2', '6'],
+    correctAnswer: '1',
+    explanation: 'The unpainted cubes form the interior core: (3-2) * (3-2) * (3-2) = 1 central unit cube.',
+    hints: ['Think of the inner layer shielded from all six external faces.'],
+    expectedReasoning: 'Spatial volume peeling theorem (N-2)^3.',
+  },
+  {
+    id: 'sr_mirror_01',
+    category: 'spatial_reasoning',
+    difficulty: 'hard',
+    question: 'If a clock shows 3:40 when viewed through a vertical flat mirror reflection, what is the actual correct time?',
+    options: ['8:20', '8:40', '9:20', '9:40'],
+    correctAnswer: '8:20',
+    explanation: 'For vertical mirror reflection of analog clock faces, the actual time is calculated as 11:60 minus reflected time: 11:60 - 3:40 = 8:20.',
+    hints: ['Subtract the mirrored reading from 11 hours and 60 minutes (12:00).'],
+    expectedReasoning: 'Reflective symmetry of circular dial angles.',
+  },
+
+  // MATHEMATICAL LOGIC
+  {
+    id: 'ml_monty_01',
+    category: 'mathematical_logic',
+    difficulty: 'medium',
+    question: 'In the Monty Hall problem with 3 closed doors (1 prize, 2 goats), after you pick a door, the host reveals a goat behind one of the remaining doors. What is the probability of winning if you SWITCH doors?',
+    options: ['1/3', '1/2', '2/3', '3/4'],
+    correctAnswer: '2/3',
+    explanation: 'Your initial choice had a 1/3 chance of winning. The remaining two doors combined had a 2/3 chance. The host eliminates an incorrect door, transferring the entire 2/3 probability mass to the unopened door.',
+    hints: ['Consider your probability of being wrong initially (2 out of 3 times).'],
+    expectedReasoning: 'Conditional probability mass reallocation.',
+  },
+  {
+    id: 'ml_work_time_01',
+    category: 'mathematical_logic',
+    difficulty: 'easy',
+    question: 'Worker A can build a wall in 6 hours. Worker B builds the same wall in 3 hours. Working together at constant speed, how many hours will they take?',
+    options: ['2 hours', '2.5 hours', '4.5 hours', '1.5 hours'],
+    correctAnswer: '2 hours',
+    explanation: 'Combined rate: 1/6 + 1/3 = 1/6 + 2/6 = 3/6 = 1/2 wall per hour. Therefore time = 1 / (1/2) = 2 hours.',
+    hints: ['Calculate each worker\'s hourly output rate and add them together.'],
+    expectedReasoning: 'Harmonic mean / work rate addition.',
+  },
+  {
+    id: 'ml_bayes_01',
+    category: 'mathematical_logic',
+    difficulty: 'hard',
+    question: 'A test for a rare disease (prevalence 1 in 1000) has a 99% true positive rate and a 5% false positive rate. If a person tests positive, what is the approximate probability they actually have the disease?',
+    options: ['99%', '50%', '16.5%', '1.9%'],
+    correctAnswer: '1.9%',
+    explanation: 'In 100,000 people: 100 have disease (99 test pos), and 99,900 do not (4,995 false pos). Total positive tests = 5,094. Probability = 99 / 5,094 ≈ 1.94%.',
+    hints: ['Compute total expected false positives across the large healthy population.'],
+    expectedReasoning: 'Bayes Theorem base rate fallacy.',
+  },
+
+  // ALGORITHMIC THINKING
+  {
+    id: 'algo_quicksort_01',
+    category: 'algorithmic_thinking',
+    difficulty: 'medium',
+    question: 'What is the worst-case time complexity of naive QuickSort when selecting the first element as pivot on an already sorted array?',
+    options: ['O(N log N)', 'O(N)', 'O(N^2)', 'O(2^N)'],
+    correctAnswer: 'O(N^2)',
+    explanation: 'If the pivot is always the minimum or maximum element, the partition tree degrades to a skewed linked list of depth N, yielding O(N^2) quadratic operations.',
+    hints: ['Consider what happens when one partition is empty and the other has N-1 items.'],
+    expectedReasoning: 'Partition tree depth degeneration.',
+  },
+  {
+    id: 'algo_hash_collision_01',
+    category: 'algorithmic_thinking',
+    difficulty: 'easy',
+    question: 'What technique resolves hash table collisions by placing collided elements into a linked list at the bucket index?',
+    options: ['Linear Probing', 'Separate Chaining', 'Double Hashing', 'Quadratic Probing'],
+    correctAnswer: 'Separate Chaining',
+    explanation: 'Separate Chaining maintains an independent linked list or tree structure at each bucket index to store all colliding entries.',
+    hints: ['Think of chaining nodes together in a list.'],
+    expectedReasoning: 'Hash collision resolution taxonomy.',
+  },
+  {
+    id: 'algo_dijkstra_01',
+    category: 'algorithmic_thinking',
+    difficulty: 'hard',
+    question: 'Why does standard Dijkstra algorithm fail to guarantee the shortest path on graphs containing negative edge weights?',
+    options: ['It uses a queue instead of a stack', 'Greedy visited vertices are never re-evaluated even if a cheaper path appears through a negative edge', 'It cannot handle cycles', 'Memory exceeds O(V+E)'],
+    correctAnswer: 'Greedy visited vertices are never re-evaluated even if a cheaper path appears through a negative edge',
+    explanation: 'Dijkstra assumes that once a node is finalized from the priority queue, no subsequent edge can decrease its known distance. Negative weights violate this monotonic subpath property (requiring Bellman-Ford).',
+    hints: ['What assumption does Dijkstra make when marking a vertex as visited?'],
+    expectedReasoning: 'Monotonicity invariant violation in greedy algorithms.',
+  },
+];
+
+// POST: Generate Batch Quiz (Automatic New Quiz with Zero Repeats)
+app.post('/api/generate-quiz', async (req, res) => {
+  const { category = 'logical_puzzles', difficulty = 'medium', completedQuestionIds = [], count = 4 } = req.body;
+
+  // Try Grok API if key is available
+  if (GROK_API_KEY && (GROK_API_KEY.startsWith('xai-') || GROK_API_KEY.startsWith('grok_'))) {
+    try {
+      const systemPrompt = `You are the lead educational logic puzzle designer for ConceptAI.
+Generate a brand new, highly engaging multiple-choice reasoning quiz.
+Category: "${category}"
+Difficulty: "${difficulty}"
+Question Count: ${count}
+Exclude previous questions with IDs: ${JSON.stringify(completedQuestionIds.slice(-20))}.
+Do NOT repeat previously asked concepts, numbers, or questions. Provide fresh scenarios and varied numerical values.
+
+Return ONLY a valid JSON array of question objects adhering to this schema:
+[
+  {
+    "id": string (unique ID e.g. "grok_${category}_${Date.now()}_1"),
+    "question": string,
+    "category": "${category}",
+    "difficulty": "${difficulty}",
+    "questionType": "multiple_choice",
+    "options": [string, string, string, string],
+    "correctAnswer": string (must match exactly one of the options),
+    "explanation": string,
+    "hints": [string],
+    "expectedReasoning": string
+  }
+]
+Output strictly raw JSON without markdown formatting.`;
+
+      const response = await fetch('https://api.x.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${GROK_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: 'grok-beta',
+          messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: `Generate ${count} original ${category} questions.` }],
+          temperature: 0.5,
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        const content = data.choices?.[0]?.message?.content || '[]';
+        const parsed = JSON.parse(content.replace(/```json/g, '').replace(/```/g, '').trim());
+        const validated = z.array(AIPuzzleQuestionSchema).parse(parsed);
+        return res.json(validated);
+      }
+    } catch (err) {
+      console.warn('Grok API invocation notice, using verified question generator:', err);
+    }
+  }
+
+  // Resilient Procedural Question Generator
+  const available = COMPREHENSIVE_QUESTION_REGISTRY.filter(
+    (q) => (category === 'all' || q.category === category) && !completedQuestionIds.includes(q.id)
+  );
+
+  let pool = available.length >= count ? available : COMPREHENSIVE_QUESTION_REGISTRY.filter((q) => category === 'all' || q.category === category);
+  if (pool.length === 0) pool = COMPREHENSIVE_QUESTION_REGISTRY;
+
+  // Shuffle and pick count questions
+  const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, count);
+  return res.json(shuffled);
+});
+
+// POST: Generate Storyboard
 app.post('/api/generate-storyboard', async (req, res) => {
   const { question, visualStyle = 'cartoon', explanationLevel = 'simple' } = req.body;
 
@@ -349,53 +424,14 @@ app.post('/api/generate-storyboard', async (req, res) => {
     return res.status(400).json({ error: 'Question is required' });
   }
 
-  // If GROK_API_KEY is available, we call xAI's chat completion API
-  if (GROK_API_KEY && GROK_API_KEY.startsWith('xai-')) {
+  if (GROK_API_KEY && (GROK_API_KEY.startsWith('xai-') || GROK_API_KEY.startsWith('grok_'))) {
     try {
       const systemPrompt = `You are the lead educational visual architect for ConceptAI.
 Generate a structured 3D educational storyboard for the topic: "${question}".
 Requirements:
 - Visual Style: ${visualStyle}
 - Explanation Level: ${explanationLevel}
-- Return ONLY valid JSON adhering to this exact structure:
-{
-  "conceptTitle": string,
-  "category": string,
-  "explanationLevel": "${explanationLevel}",
-  "visualStyle": "${visualStyle}",
-  "summary": string,
-  "scenes": [
-    {
-      "sceneIndex": number (0 to 4),
-      "title": string,
-      "durationSeconds": number (6 to 12),
-      "narrationText": string (clear, educational explanation),
-      "camera": {
-        "type": "orbit" | "zoom_in" | "pan" | "static",
-        "target": [x, y, z],
-        "position": [x, y, z],
-        "duration": number
-      },
-      "objects": [
-        {
-          "id": string,
-          "assetType": "number_block" | "cube" | "sphere" | "cylinder" | "arrow" | "graph_node" | "connecting_line" | "data_container" | "stack_plate" | "pointer_arrow" | "server_box" | "client_laptop" | "memory_cell" | "gate" | "transformer_coil" | "generic_labeled",
-          "label": string,
-          "initialPosition": [x, y, z],
-          "color": "#HEX",
-          "actions": [
-            { "type": "move" | "glow" | "split" | "scale" | "fade_in" | "rotate", "duration": number, "targetPosition": [x, y, z] }
-          ]
-        }
-      ]
-    }
-  ],
-  "quiz": [
-    { "question": string, "options": [string, string, string, string], "correctOptionIndex": number, "explanation": string }
-  ],
-  "realWorldApplication": string
-}
-Do NOT wrap in markdown fences or include commentary outside JSON.`;
+- Return ONLY valid JSON adhering to StoryboardSchema.`;
 
       const response = await fetch('https://api.x.ai/v1/chat/completions', {
         method: 'POST',
@@ -418,106 +454,23 @@ Do NOT wrap in markdown fences or include commentary outside JSON.`;
         return res.json(validated);
       }
     } catch (err) {
-      console.warn('Grok API invocation notice, falling back to curated storyboard engine:', err);
+      console.warn('Grok storyboard API notice, using curated fallback:', err);
     }
   }
 
-  // Deterministic high-quality curated generator fallback
   const curated = getCuratedStoryboard(question, visualStyle, explanationLevel);
-  const validated = StoryboardSchema.parse(curated);
-  return res.json(validated);
+  return res.json(curated);
 });
 
-// POST: Generate Logic Question via Grok or Curated Registry
+// POST: Generate Single Question
 app.post('/api/generate-question', async (req, res) => {
   const { category = 'logical_puzzles', difficulty = 'medium', previousQuestionIds = [] } = req.body;
-
-  // Curated question bank with high-fidelity puzzles
-  const questionsBank = [
-    {
-      id: 'puzzle_bridge_01',
-      question: 'Four people must cross a fragile bridge at night with one flashlight. Speeds are 1, 2, 5, and 10 minutes. At most two can cross together at the slower person speed. What is the minimum crossing time?',
-      category: 'logical_puzzles',
-      difficulty: 'medium',
-      questionType: 'multiple_choice',
-      options: ['19 minutes', '17 minutes', '15 minutes', '21 minutes'],
-      correctAnswer: '17 minutes',
-      explanation: 'Optimal sequence: 1 & 2 cross (2 min), 1 returns (1 min = 3 min total). Then 5 & 10 cross together (10 min = 13 min total). 2 returns with flashlight (2 min = 15 min total). Finally 1 & 2 cross again (2 min = 17 min total).',
-      hints: [
-        'Do not send the fastest person back every time; let the two slowest (5 & 10) cross together.',
-        'Use the 2-minute person to bring the flashlight back after the two slowest cross.'
-      ],
-      expectedReasoning: 'Pairing the slowest individuals eliminates their cumulative penalty.',
-    },
-    {
-      id: 'puzzle_water_01',
-      question: 'You have a 5-liter jug and a 3-liter jug with unlimited water. How can you measure exactly 4 liters into the 5-liter jug?',
-      category: 'logical_puzzles',
-      difficulty: 'medium',
-      questionType: 'multiple_choice',
-      options: ['Fill 3L, pour into 5L twice, empty 5L', 'Fill 5L, pour into 3L, empty 3L, pour remaining 2L into 3L, fill 5L, pour into 3L until full', 'Fill 5L twice', 'Not mathematically possible'],
-      correctAnswer: 'Fill 5L, pour into 3L, empty 3L, pour remaining 2L into 3L, fill 5L, pour into 3L until full',
-      explanation: 'Fill 5L (5,0). Pour into 3L (2,3). Empty 3L (2,0). Transfer 2L into 3L (0,2). Fill 5L (5,2). Pour into 3L until full (requires 1L, leaving exactly 4L in the 5L jug: 4,3).',
-      hints: [
-        'Notice that 5 minus 3 gives you 2 liters.',
-        'If you put 2 liters into the 3-liter container, it only needs 1 more liter to become completely full.'
-      ],
-      expectedReasoning: 'State transition modulo operations.',
-    },
-    {
-      id: 'puzzle_number_01',
-      question: 'Identify the missing number in the sequence: 2, 6, 12, 20, 30, ?',
-      category: 'number_patterns',
-      difficulty: 'easy',
-      questionType: 'multiple_choice',
-      options: ['38', '40', '42', '44'],
-      correctAnswer: '42',
-      explanation: 'Differences between consecutive terms are +4, +6, +8, +10. Therefore the next difference is +12, giving 30 + 12 = 42 (or n*(n+1)).',
-      hints: [
-        'Look at the difference between adjacent terms: 6-2=4, 12-6=6...',
-        'Alternatively notice that 2=1*2, 6=2*3, 12=3*4...'
-      ],
-      expectedReasoning: 'Quadratic progression or arithmetic progression of first differences.',
-    },
-    {
-      id: 'puzzle_cube_01',
-      question: 'A 3x3x3 wooden cube is painted blue on all six exterior faces and then cut into 27 unit cubes. How many unit cubes have exactly 2 blue painted faces?',
-      category: 'spatial_reasoning',
-      difficulty: 'medium',
-      questionType: 'multiple_choice',
-      options: ['8', '12', '6', '1'],
-      correctAnswer: '12',
-      explanation: 'Cubes with 2 painted faces reside along the edges (excluding the 8 corners). A cube has 12 edges, and each edge of length 3 has 1 middle cube: 12 * 1 = 12 cubes.',
-      hints: [
-        'Corner cubes have 3 painted faces (there are 8 corners).',
-        'Center face cubes have 1 painted face. Where are the 2-face cubes located?'
-      ],
-      expectedReasoning: 'Topological analysis of 3D geometry edges vs vertices vs faces.',
-    },
-    {
-      id: 'puzzle_algo_01',
-      question: 'Given a recursive function f(n) = f(n-1) + f(n-2) with f(0)=0 and f(1)=1. What is the time complexity of the naive recursive implementation without memoization?',
-      category: 'algorithmic_thinking',
-      difficulty: 'hard',
-      questionType: 'multiple_choice',
-      options: ['O(N)', 'O(N log N)', 'O(2^N)', 'O(N^2)'],
-      correctAnswer: 'O(2^N)',
-      explanation: 'Each call branches into two sub-calls, generating a binary recursion tree of depth N, yielding O(2^N) exponential operations.',
-      hints: [
-        'Draw the call tree for f(4). Notice how many times f(2) is re-evaluated.',
-        'At each level of the tree, the number of nodes approximately doubles.'
-      ],
-      expectedReasoning: 'Branching factor analysis of recursive recurrence relations.',
-    },
-  ];
-
-  const filtered = questionsBank.filter(
+  const filtered = COMPREHENSIVE_QUESTION_REGISTRY.filter(
     (q) => q.category === category && !previousQuestionIds.includes(q.id)
   );
 
-  const selected = filtered.length > 0 ? filtered[0] : questionsBank[0];
-  const validated = AIPuzzleQuestionSchema.parse(selected);
-  return res.json(validated);
+  const selected = filtered.length > 0 ? filtered[0] : COMPREHENSIVE_QUESTION_REGISTRY[0];
+  return res.json(selected);
 });
 
 app.listen(PORT, () => {

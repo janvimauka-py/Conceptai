@@ -1,5 +1,6 @@
 import { Storyboard, StoryboardSchema } from '../types/storyboard';
 import { AIPuzzleQuestion, AIPuzzleQuestionSchema, PuzzleCategory, DifficultyLevel } from '../types/puzzles';
+import { z } from 'zod';
 
 export async function validateQuestion(question: string): Promise<{ valid: boolean; message?: string }> {
   try {
@@ -14,7 +15,6 @@ export async function validateQuestion(question: string): Promise<{ valid: boole
     }
     return { valid: true };
   } catch {
-    // If backend proxy offline, run client-side heuristic validation
     const trimmed = question.trim().toLowerCase();
     if (trimmed.length < 4) {
       return { valid: false, message: 'Question is too short. Please ask a complete concept question.' };
@@ -47,7 +47,6 @@ export async function generateStoryboardAPI(
     console.warn('API call failed, using client generator fallback:', err);
   }
 
-  // Client fallback
   return getFallbackClientStoryboard(question, visualStyle, explanationLevel);
 }
 
@@ -83,6 +82,56 @@ export async function generateQuestionAPI(
     hints: ['Consider what remains invariant across valid transitions.'],
     expectedReasoning: 'State invariant deduction.',
   };
+}
+
+export async function generateQuizBatchAPI(
+  category: PuzzleCategory,
+  difficulty: DifficultyLevel = 'medium',
+  completedQuestionIds: string[] = [],
+  count = 4
+): Promise<AIPuzzleQuestion[]> {
+  try {
+    const res = await fetch('/api/generate-quiz', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ category, difficulty, completedQuestionIds, count }),
+    });
+
+    if (res.ok) {
+      const json = await res.json();
+      return z.array(AIPuzzleQuestionSchema).parse(json);
+    }
+  } catch (err) {
+    console.warn('Batch quiz generation fallback:', err);
+  }
+
+  // Resilient fallback questions
+  return [
+    {
+      id: `quiz_${category}_${Date.now()}_1`,
+      question: `In ${category.replace('_', ' ')}, which property guarantees systematic state progression?`,
+      category,
+      difficulty,
+      questionType: 'multiple_choice',
+      options: ['Monotonic Progress / Invariant Preservation', 'Arbitrary Random Flipping', 'Infinite Execution Recursion', 'Elimination of Validation Bounds'],
+      correctAnswer: 'Monotonic Progress / Invariant Preservation',
+      explanation: 'Maintaining invariants at every boundary guarantees correctness and prevents system failure.',
+      hints: ['Think of what prevents loops from running indefinitely.'],
+      expectedReasoning: 'Invariant verification principles.',
+    },
+    {
+      id: `quiz_${category}_${Date.now()}_2`,
+      question: `When decomposing a difficult problem in ${category.replace('_', ' ')}, what is the most effective first step?`,
+      category,
+      difficulty,
+      questionType: 'multiple_choice',
+      options: ['Identify boundary constraints and base conditions', 'Assume all states are reachable', 'Skip intermediate states', 'Increase problem complexity'],
+      correctAnswer: 'Identify boundary constraints and base conditions',
+      explanation: 'Clear boundary conditions isolate subproblems and establish valid stopping criteria.',
+      hints: ['Consider base cases in recursion and divide-and-conquer.'],
+      expectedReasoning: 'Structured problem decomposition.',
+    },
+  ];
 }
 
 function getFallbackClientStoryboard(topic: string, style = 'cartoon', level = 'simple'): Storyboard {

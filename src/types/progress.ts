@@ -26,6 +26,16 @@ export interface DailyChallengeStatus {
   technicalScore?: number;
 }
 
+export interface QuizHistoryRecord {
+  id: string;
+  category: PuzzleCategory;
+  difficulty: DifficultyLevel;
+  score: number;
+  totalQuestions: number;
+  percentage: number;
+  completedAt: string;
+}
+
 export interface AnalyticsSummary {
   totalAttempted: number;
   totalCorrect: number;
@@ -37,6 +47,8 @@ export interface AnalyticsSummary {
   difficultyStats: Record<DifficultyLevel, { attempted: number; correct: number }>;
   weakTopics: string[];
   strongTopics: string[];
+  completedQuestionIds: string[];
+  quizHistory: QuizHistoryRecord[];
   mistakeHistory: Array<{
     id: string;
     question: string;

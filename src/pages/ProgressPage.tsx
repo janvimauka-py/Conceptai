@@ -300,6 +300,49 @@ export const ProgressPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Completed Dynamic Quiz History */}
+      <div className="bg-white rounded-card-lg p-6 shadow-soft border border-white/60 space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="font-bold text-base text-conceptText">Completed Dynamic Quiz Sessions</h3>
+          <span className="text-xs font-mono font-bold text-conceptPrimary">
+            {analytics.quizHistory.length} Sessions Logged
+          </span>
+        </div>
+        {analytics.quizHistory.length === 0 ? (
+          <p className="text-xs text-conceptText-muted p-4 bg-conceptBg rounded-xl text-center">
+            No completed quiz sessions yet. Head to Logic Arena to practice continuous quizzes!
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {analytics.quizHistory.map((q) => (
+              <div
+                key={q.id}
+                className="p-3.5 rounded-xl bg-conceptBg border border-gray-100 text-xs text-conceptText flex items-center justify-between"
+              >
+                <div>
+                  <div className="flex items-center space-x-2">
+                    <span className="font-bold text-conceptText capitalize">
+                      {q.category.replace('_', ' ')}
+                    </span>
+                    <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-conceptBg border border-gray-200">
+                      {q.difficulty}
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-conceptText-muted font-mono mt-0.5 block">
+                    {q.completedAt.split('T')[0]} • {q.score} / {q.totalQuestions} questions
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className={`text-base font-bold font-mono ${q.percentage >= 75 ? 'text-conceptSuccess' : 'text-conceptPrimary'}`}>
+                    {q.percentage}%
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

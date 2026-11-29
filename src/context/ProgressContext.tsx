@@ -1,14 +1,26 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { AnalyticsSummary, DailyChallengeStatus, UserLearningGoal } from '../types/progress';
+import { AnalyticsSummary, DailyChallengeStatus, UserLearningGoal, QuizHistoryRecord } from '../types/progress';
 import { PuzzleAttemptRecord, PuzzleCategory, DifficultyLevel } from '../types/puzzles';
 import { useAuth } from './AuthContext';
-import { supabase, isSupabaseConfigured, getLocalGuestAttempts, saveLocalGuestAttempt, getLocalGuestGoals, saveLocalGuestGoals } from '../services/supabaseClient';
+import {
+  supabase,
+  isSupabaseConfigured,
+  getLocalGuestAttempts,
+  saveLocalGuestAttempt,
+  getLocalGuestGoals,
+  saveLocalGuestGoals,
+  getLocalCompletedQuestionIds,
+  saveLocalCompletedQuestionId,
+  getLocalQuizHistory,
+  saveLocalQuizHistory,
+} from '../services/supabaseClient';
 
 interface ProgressContextType {
   analytics: AnalyticsSummary;
   goals: UserLearningGoal;
   dailyStatus: DailyChallengeStatus;
   recordAttempt: (attempt: Omit<PuzzleAttemptRecord, 'id' | 'completedAt'>) => Promise<void>;
+  recordQuizCompletion: (quiz: Omit<QuizHistoryRecord, 'id' | 'completedAt'>) => Promise<void>;
   updateGoals: (newGoals: Partial<UserLearningGoal>) => Promise<void>;
   markDailyItemCompleted: (type: 'logical' | 'technical' | 'math') => Promise<void>;
   refreshStats: () => Promise<void>;
@@ -36,6 +48,8 @@ const defaultAnalytics: AnalyticsSummary = {
   },
   weakTopics: [],
   strongTopics: [],
+  completedQuestionIds: [],
+  quizHistory: [],
   mistakeHistory: [],
   recentActivity: [],
 };
@@ -54,9 +68,14 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   });
 
   const calculateAnalyticsFromAttempts = (attempts: PuzzleAttemptRecord[]): AnalyticsSummary => {
+    const completedQuestionIds = getLocalCompletedQuestionIds();
+    const quizHistory = getLocalQuizHistory();
+
     if (!attempts || attempts.length === 0) {
       return {
         ...defaultAnalytics,
+        completedQuestionIds,
+        quizHistory,
         recentActivity: [{ date: new Date().toISOString().split('T')[0], count: 0 }],
       };
     }
@@ -121,7 +140,6 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }))
       .slice(0, 10);
 
-    // Group attempts by date for recent activity
     const activityMap: Record<string, number> = {};
     attempts.forEach((a) => {
       const d = a.completedAt.split('T')[0];
@@ -132,22 +150,19 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       .map(([date, count]) => ({ date, count }))
       .sort((a, b) => a.date.localeCompare(b.date));
 
-    // Calculate streak
-    const dates = Object.keys(activityMap).sort();
-    let currentStreak = 1;
-    let longestStreak = 1;
-
     return {
       totalAttempted,
       totalCorrect,
       accuracyPercentage,
       averageSolvingTimeSeconds,
-      currentStreak,
-      longestStreak,
+      currentStreak: Math.max(1, Object.keys(activityMap).length),
+      longestStreak: Math.max(1, Object.keys(activityMap).length),
       categoryStats,
       difficultyStats,
       weakTopics: weakTopics.length ? weakTopics : ['Puzzles in progress'],
       strongTopics: strongTopics.length ? strongTopics : ['Building foundation'],
+      completedQuestionIds,
+      quizHistory,
       mistakeHistory: mistakes,
       recentActivity,
     };
@@ -201,6 +216,8 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       completedAt: new Date().toISOString(),
     };
 
+    saveLocalCompletedQuestionId(attemptData.puzzleId);
+
     if (!user || user.isGuest || !isSupabaseConfigured || !supabase) {
       saveLocalGuestAttempt(fullAttempt);
       await refreshStats();
@@ -225,6 +242,17 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       saveLocalGuestAttempt(fullAttempt);
       await refreshStats();
     }
+  };
+
+  const recordQuizCompletion = async (quizData: Omit<QuizHistoryRecord, 'id' | 'completedAt'>) => {
+    const fullRecord: QuizHistoryRecord = {
+      ...quizData,
+      id: 'quiz-' + Date.now(),
+      completedAt: new Date().toISOString(),
+    };
+
+    saveLocalQuizHistory(fullRecord);
+    await refreshStats();
   };
 
   const updateGoals = async (newGoals: Partial<UserLearningGoal>) => {
@@ -253,6 +281,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         goals,
         dailyStatus,
         recordAttempt,
+        recordQuizCompletion,
         updateGoals,
         markDailyItemCompleted,
         refreshStats,

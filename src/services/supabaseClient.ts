@@ -21,6 +21,32 @@ const GUEST_ATTEMPTS_KEY = 'conceptai_guest_attempts';
 const GUEST_SAVED_STORYBOARDS_KEY = 'conceptai_guest_saved_storyboards';
 const GUEST_DAILY_CHALLENGES_KEY = 'conceptai_guest_daily_challenges';
 const GUEST_GOALS_KEY = 'conceptai_guest_goals';
+const GUEST_COMPLETED_QUESTIONS_KEY = 'conceptai_guest_completed_qids';
+const GUEST_QUIZ_HISTORY_KEY = 'conceptai_guest_quiz_history';
+
+export function getLocalCompletedQuestionIds(): string[] {
+  const saved = localStorage.getItem(GUEST_COMPLETED_QUESTIONS_KEY);
+  return saved ? JSON.parse(saved) : [];
+}
+
+export function saveLocalCompletedQuestionId(id: string) {
+  const ids = getLocalCompletedQuestionIds();
+  if (!ids.includes(id)) {
+    ids.push(id);
+    localStorage.setItem(GUEST_COMPLETED_QUESTIONS_KEY, JSON.stringify(ids));
+  }
+}
+
+export function getLocalQuizHistory(): any[] {
+  const saved = localStorage.getItem(GUEST_QUIZ_HISTORY_KEY);
+  return saved ? JSON.parse(saved) : [];
+}
+
+export function saveLocalQuizHistory(record: any) {
+  const history = getLocalQuizHistory();
+  history.unshift(record);
+  localStorage.setItem(GUEST_QUIZ_HISTORY_KEY, JSON.stringify(history));
+}
 
 export function getLocalGuestProfile(): UserProfile {
   const saved = localStorage.getItem(GUEST_PROFILE_KEY);
