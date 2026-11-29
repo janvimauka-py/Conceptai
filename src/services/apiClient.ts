@@ -211,9 +211,38 @@ function getFallbackClientStoryboard(topic: string, style = 'cartoon', level = '
 // ----------------------------------------------------------------------------
 // ConceptAI: Gemini-Powered Concept Exploration Interface & API Client
 // ----------------------------------------------------------------------------
+export interface ConceptEquation {
+  name: string;
+  formula: string;
+  plainEnglish: string;
+  symbols: Array<{
+    symbol: string;
+    meaning: string;
+    siUnit: string;
+  }>;
+  conditions?: string;
+  derivation?: string;
+  numericalExample?: {
+    problem: string;
+    solution: string;
+  };
+}
+
+export interface ConceptLearningResource {
+  title: string;
+  platform: string;
+  url: string;
+  type: string;
+  whyRecommended: string;
+}
+
 export interface ConceptExplanation {
   topic: string;
+  subject?: string;
+  difficultyLevel?: 'beginner' | 'intermediate' | 'advanced';
   simpleExplanation: string;
+  detailedExplanation?: string;
+  equations?: ConceptEquation[];
   importantConcepts: Array<{
     title: string;
     explanation: string;
@@ -240,17 +269,19 @@ export interface ConceptExplanation {
     title: string;
     description: string;
   };
+  learningResources?: ConceptLearningResource[];
   followUpQuestions: string[];
 }
 
 export async function exploreConceptAPI(
-  topic: string
+  topic: string,
+  difficultyLevel: 'beginner' | 'intermediate' | 'advanced' = 'intermediate'
 ): Promise<{ concept: ConceptExplanation; provider: string }> {
   try {
     const res = await fetch('/api/gemini-concept', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ topic }),
+      body: JSON.stringify({ topic, difficultyLevel }),
     });
 
     if (res.ok) {
@@ -268,7 +299,29 @@ export async function exploreConceptAPI(
   return {
     concept: {
       topic: cleanTitle,
+      subject: 'Science & Engineering',
+      difficultyLevel,
       simpleExplanation: `${cleanTitle} is a physical and engineering system that transforms energy and states according to conservation principles. It coordinates inputs, components, and automated feedback loops to deliver reliable operation.`,
+      detailedExplanation: `In-depth analysis of ${cleanTitle}: This system adheres to thermodynamic, mechanical, or computational laws. By analyzing boundary constraints, input vectors, and internal loss mechanisms, we can predict system equilibrium with high numerical accuracy.`,
+      equations: [
+        {
+          name: 'Conservation Law / State Transfer Function',
+          formula: 'dE/dt = P_in - P_out - P_loss',
+          plainEnglish: 'Rate of system energy change equals power in minus power out and dissipation losses.',
+          symbols: [
+            { symbol: 'E', meaning: 'Internal energy / accumulated state', siUnit: 'Joules (J)' },
+            { symbol: 'P_in', meaning: 'Input power / influx rate', siUnit: 'Watts (W)' },
+            { symbol: 'P_out', meaning: 'Useful output power delivered', siUnit: 'Watts (W)' },
+            { symbol: 'P_loss', meaning: 'Thermal / frictional loss power', siUnit: 'Watts (W)' },
+          ],
+          conditions: 'Valid for all closed or open control volumes in thermodynamic balance.',
+          derivation: 'Directly follows from the First Law of Thermodynamics and Reynolds Transport Theorem.',
+          numericalExample: {
+            problem: 'If P_in = 1000 W and P_out = 850 W with steady state (dE/dt = 0), calculate dissipation.',
+            solution: 'P_loss = P_in - P_out = 1000 - 850 = 150 W (85% thermal efficiency).',
+          },
+        },
+      ],
       importantConcepts: [
         {
           title: 'System Invariants & Operating State',
@@ -313,6 +366,22 @@ export async function exploreConceptAPI(
         title: '3D System Model',
         description: 'Interactive 3D representation demonstrating balance, components, and real-time state feedback.',
       },
+      learningResources: [
+        {
+          title: 'MIT OpenCourseWare: Fundamentals of Engineering',
+          platform: 'MIT OCW',
+          url: 'https://ocw.mit.edu',
+          type: 'Full Course',
+          whyRecommended: 'Rigorous foundational lectures and problem sets directly from MIT faculty.',
+        },
+        {
+          title: '3Blue1Brown: Visual Intuition & Calculus',
+          platform: 'YouTube',
+          url: 'https://www.youtube.com/c/3blue1brown',
+          type: 'Interactive Video',
+          whyRecommended: 'Master deep intuitive visual explanations of underlying mathematical transformations.',
+        },
+      ],
       followUpQuestions: [
         `How is ${cleanTitle} protected against power failures?`,
         `What sensor measurements are most critical for this system?`,

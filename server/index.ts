@@ -686,7 +686,34 @@ app.get('/api/nasa-events', async (_req, res) => {
 // ----------------------------------------------------------------------------
 const ConceptResponseSchema = z.object({
   topic: z.string(),
+  subject: z.string().default('Physics & Engineering'),
+  difficultyLevel: z.enum(['beginner', 'intermediate', 'advanced']).default('intermediate'),
   simpleExplanation: z.string(),
+  detailedExplanation: z.string().default(''),
+  equations: z
+    .array(
+      z.object({
+        name: z.string(),
+        formula: z.string(),
+        plainEnglish: z.string(),
+        symbols: z.array(
+          z.object({
+            symbol: z.string(),
+            meaning: z.string(),
+            siUnit: z.string(),
+          })
+        ),
+        conditions: z.string().optional(),
+        derivation: z.string().optional(),
+        numericalExample: z
+          .object({
+            problem: z.string(),
+            solution: z.string(),
+          })
+          .optional(),
+      })
+    )
+    .default([]),
   importantConcepts: z.array(
     z.object({
       title: z.string(),
@@ -721,6 +748,17 @@ const ConceptResponseSchema = z.object({
       description: z.string(),
     })
     .optional(),
+  learningResources: z
+    .array(
+      z.object({
+        title: z.string(),
+        platform: z.string(),
+        url: z.string(),
+        type: z.string(),
+        whyRecommended: z.string(),
+      })
+    )
+    .default([]),
   followUpQuestions: z.array(z.string()),
 });
 
@@ -1134,31 +1172,54 @@ function getCuratedConceptResponse(topic: string) {
 }
 
 app.post('/api/gemini-concept', async (req, res) => {
-  const { topic } = req.body;
+  const { topic, difficultyLevel = 'intermediate' } = req.body;
   if (!topic || typeof topic !== 'string' || topic.trim().length < 2) {
     return res.status(400).json({ error: 'Please enter a valid concept or topic to explore.' });
   }
 
   const trimmedTopic = topic.trim();
+  const validLevel = ['beginner', 'intermediate', 'advanced'].includes(difficultyLevel) ? difficultyLevel : 'intermediate';
 
   // If Gemini API Key is configured, attempt real Google Gemini API call
   if (GEMINI_API_KEY && !GEMINI_API_KEY.includes('your-gemini')) {
     try {
-      const systemPrompt = `You are the Lead Scientific & Engineering Visual Architect for ConceptAI.
+      const systemPrompt = `You are the Lead Scientific & Engineering Visual Architect for ConceptAI Knowledge Universe.
 Analyze the user's educational query: "${trimmedTopic}".
-Explain it with complete physical clarity, academic rigor, and beginner accessibility.
+Selected Academic Difficulty Level: "${validLevel}".
+- beginner: focus on intuitive real-world analogies, plain English, conceptual clarity, accessible equations.
+- intermediate: undergrad university level, rigorous physical laws, standard notation, symbol SI units, derivations.
+- advanced: graduate/research level, rigorous mathematical formulations, boundary conditions, tensors/operators where appropriate.
 
-Return ONLY valid JSON adhering exactly to this schema:
+Return ONLY valid JSON adhering strictly to this schema:
 {
   "topic": "${trimmedTopic}",
+  "subject": "Physics / Mathematics / Computer Science / Engineering / Biology / Chemistry",
+  "difficultyLevel": "${validLevel}",
   "simpleExplanation": "Clear, engaging 2-3 sentence overview explaining what it is and how it functions",
+  "detailedExplanation": "A deep, rigorous multi-paragraph scientific explanation detailing the mechanism, principles, and theoretical foundations at the ${validLevel} level",
+  "equations": [
+    {
+      "name": "Core Governing Equation Name",
+      "formula": "Clean formula representation (e.g. F = m * a or E = m * c^2 or PV = nRT)",
+      "plainEnglish": "What this equation expresses physically in plain English",
+      "symbols": [
+        {"symbol": "Symbol 1", "meaning": "Physical quantity name", "siUnit": "SI unit e.g. kg, m/s^2, J"}
+      ],
+      "conditions": "Assumptions and domain of validity (e.g. non-relativistic, ideal gas, inertial frame)",
+      "derivation": "Step-by-step derivation outline explaining how this formula is derived",
+      "numericalExample": {
+        "problem": "Clear numerical practice problem with given values",
+        "solution": "Step-by-step numerical calculation arriving at final answer with units"
+      }
+    }
+  ],
   "importantConcepts": [
-    {"title": "Key Concept 1", "explanation": "Clear explanation", "icon": "Atom/Cpu/Zap/Shield/Droplets/Gauge/Heart/Layers"},
+    {"title": "Key Concept 1", "explanation": "Clear explanation", "icon": "Atom/Cpu/Zap/Shield/Droplets/Gauge/Heart/Layers/Sparkles/Code/Flame/Compass"},
     {"title": "Key Concept 2", "explanation": "Clear explanation", "icon": "..."}
   ],
   "realWorldApplications": [
-    {"title": "Application 1", "description": "Practical impact in society/engineering"},
-    {"title": "Application 2", "description": "Practical impact in society/engineering"}
+    {"title": "Application 1", "description": "Practical impact in society/engineering/technology"},
+    {"title": "Application 2", "description": "Practical impact in society/engineering/technology"}
   ],
   "diagram": {
     "type": "flowchart",
@@ -1177,6 +1238,15 @@ Return ONLY valid JSON adhering exactly to this schema:
     "title": "Title of the 3D model",
     "description": "What users can inspect and rotate in 3D"
   },
+  "learningResources": [
+    {
+      "title": "Resource title (e.g. 3Blue1Brown - Essence of Calculus)",
+      "platform": "MIT OCW / Khan Academy / 3Blue1Brown / Harvard CS50 / Feynman Lectures / NPTEL / OpenStax / Veritasium / Kurzgesagt",
+      "url": "https://...",
+      "type": "Full Course / Video Series / Interactive Textbook / Lecture",
+      "whyRecommended": "Why this specific resource gives the deepest mastery"
+    }
+  ],
   "followUpQuestions": [
     "Engaging follow up question 1",
     "Engaging follow up question 2",
@@ -1214,8 +1284,8 @@ Return ONLY valid JSON adhering exactly to this schema:
   if (GROK_API_KEY && (GROK_API_KEY.startsWith('xai-') || GROK_API_KEY.startsWith('grok_'))) {
     try {
       const systemPrompt = `You are the Lead Scientific & Engineering Visual Architect for ConceptAI.
-Analyze the user's educational query: "${trimmedTopic}".
-Return ONLY valid JSON with keys: topic, simpleExplanation, importantConcepts (array of {title, explanation, icon}), realWorldApplications (array of {title, description}), diagram ({type: 'flowchart', title, content: 'graph TD...', caption}), matchedEnvironment, interactive3DConcept, followUpQuestions (array of 4 strings).`;
+Analyze the user's educational query: "${trimmedTopic}" at difficulty level "${validLevel}".
+Return ONLY valid JSON with keys: topic, subject, difficultyLevel, simpleExplanation, detailedExplanation, equations (array of {name, formula, plainEnglish, symbols, conditions, derivation, numericalExample}), importantConcepts (array of {title, explanation, icon}), realWorldApplications (array of {title, description}), diagram ({type: 'flowchart', title, content: 'graph TD...', caption}), matchedEnvironment, interactive3DConcept, learningResources (array of {title, platform, url, type, whyRecommended}), followUpQuestions (array of 4 strings).`;
 
       const xRes = await fetch('https://api.x.ai/v1/chat/completions', {
         method: 'POST',
