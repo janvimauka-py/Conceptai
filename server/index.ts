@@ -473,6 +473,62 @@ app.post('/api/generate-question', async (req, res) => {
   return res.json(selected);
 });
 
+// POST: Digital Twin AI Assistant Endpoint
+app.post('/api/twin-assistant', async (req, res) => {
+  const { environment, query, currentState, selectedObject } = req.body;
+
+  if (GROK_API_KEY && (GROK_API_KEY.startsWith('xai-') || GROK_API_KEY.startsWith('grok_'))) {
+    try {
+      const systemPrompt = `You are the Lead Digital Twin Systems Architect for ConceptAI.
+You are monitoring a real-time engineering simulation of: "${environment}".
+Current Simulation State: ${JSON.stringify(currentState)}
+Inspected Component: ${selectedObject ? JSON.stringify(selectedObject) : 'None'}
+
+Your role:
+1. Explain technical concepts in beginner-friendly, rigorous engineering language.
+2. Directly reference the actual simulation variables (e.g. temperatures, power kW, congestion %, PUE, defect rates).
+3. If an anomaly, warning, or failure exists, explain the physical/logical root cause and suggest practical mitigations.
+4. Keep explanations concise, practical, and highly engaging.`;
+
+      const response = await fetch('https://api.x.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${GROK_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: 'grok-beta',
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: query },
+          ],
+          temperature: 0.4,
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        const reply = data.choices?.[0]?.message?.content;
+        if (reply) return res.json({ reply });
+      }
+    } catch (err) {
+      console.warn('Twin Assistant AI API notice, using local engine:', err);
+    }
+  }
+
+  // Contextual Engineering Response Fallback
+  let reply = '';
+  if (selectedObject) {
+    reply = `Regarding the ${selectedObject.name}: This component serves as a critical subsystem within ${selectedObject.category}. Its current status is ${selectedObject.status.toUpperCase()}. In this simulation, its operational parameters directly link into the central energy and thermal bus. When operational throughput increases, thermal dissipation rises proportionally.`;
+  } else if (query.toLowerCase().includes('why') || query.toLowerCase().includes('failure') || query.toLowerCase().includes('health')) {
+    reply = `Analyzing system telemetry: The environment health is currently "${currentState?.health || 'nominal'}". In ${environment.replace('_', ' ')}, cascading failures occur when input demand outpaces subsystem dissipation limits. Re-balancing operational setpoints restores stable equilibrium.`;
+  } else {
+    reply = `In this ${environment.replace('_', ' ')} twin, all subsystems follow deterministic engineering conservation laws. Power consumption, thermal gradients, and operational throughput are tightly coupled. Adjusting control variables allows you to test system stability without risking physical infrastructure damage.`;
+  }
+
+  return res.json({ reply });
+});
+
 app.listen(PORT, () => {
   console.log(`ConceptAI Backend API running on port ${PORT}`);
 });

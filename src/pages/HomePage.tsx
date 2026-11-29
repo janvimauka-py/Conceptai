@@ -27,7 +27,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectConceptP
         onNavigate={onNavigate}
         onSelectConceptPrompt={(prompt) => {
           onSelectConceptPrompt(prompt);
-          onNavigate('three_learn');
+          onNavigate('digital_twin_lab');
         }}
       />
     </div>

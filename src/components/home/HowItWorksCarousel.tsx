@@ -16,12 +16,12 @@ export const HowItWorksCarousel: React.FC = () => {
     },
     {
       step: '02',
-      title: 'Visualize',
-      subtitle: 'Watch difficult concepts transform into interactive 3D experiences.',
-      desc: 'Our engine generates a structured 4–6 scene 3D storyboard with real-time camera movements, camera-facing billboard labels, and synchronized narration.',
-      icon: <Box className="w-8 h-8 text-conceptSecondary-dark" />,
-      tag: 'Interactive 3D Engine',
-      color: 'bg-conceptSecondary/20 border-conceptSecondary/30 text-conceptSecondary-dark',
+      title: 'Simulate',
+      subtitle: 'Explore interactive 3D digital twins and engineering systems.',
+      desc: 'Simulate Smart Cities, Smart Factories, and Data Centers with live sensor telemetry, real-time physics, What-If perturbation tests, and AI diagnostics.',
+      icon: <Box className="w-8 h-8 text-cyan-600" />,
+      tag: 'Digital Twin Simulation',
+      color: 'bg-cyan-50 border-cyan-200 text-cyan-700',
     },
     {
       step: '03',

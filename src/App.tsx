@@ -5,7 +5,7 @@ import { LearningProvider, useLearning } from './context/LearningContext';
 import { Navbar, NavTab } from './components/common/Navbar';
 import { HomePage } from './pages/HomePage';
 import { LogicArenaPage } from './pages/LogicArenaPage';
-import { ThreeLearnPage } from './pages/ThreeLearnPage';
+import { DigitalTwinLabPage } from './pages/DigitalTwinLabPage';
 import { ProgressPage } from './pages/ProgressPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ConfirmStepsModal } from './components/modals/ConfirmStepsModal';
@@ -41,13 +41,13 @@ const AppContent: React.FC = () => {
   } = useLearning();
 
   const handleSelectConceptPrompt = (prompt: string) => {
-    setActiveTab('three_learn');
+    setActiveTab('digital_twin_lab');
   };
 
   const handleConfirmStoryboard = (confirmedStoryboard: any) => {
     setActiveStoryboard(confirmedStoryboard);
     setShowConfirmModal(false);
-    setActiveTab('three_learn');
+    setActiveTab('digital_twin_lab');
   };
 
   return (
@@ -68,7 +68,7 @@ const AppContent: React.FC = () => {
           />
         )}
         {activeTab === 'logic_arena' && <LogicArenaPage />}
-        {activeTab === 'three_learn' && <ThreeLearnPage />}
+        {activeTab === 'digital_twin_lab' && <DigitalTwinLabPage />}
         {activeTab === 'progress' && <ProgressPage />}
         {activeTab === 'profile' && <ProfilePage onOpenAuth={() => setAuthModalOpen(true)} />}
       </main>

@@ -5,6 +5,10 @@ import {
   CheckCircle2,
   Brain,
   Box,
+  Boxes,
+  Building2,
+  Factory,
+  Server,
   TrendingUp,
   Target,
   Sparkles,
@@ -87,11 +91,11 @@ export const HomeDashboardSections: React.FC<HomeDashboardSectionsProps> = ({
               </button>
             </div>
 
-            {/* 2. Technical Concept */}
+            {/* 2. Technical / Digital Twin Challenge */}
             <div className="p-3.5 rounded-2xl bg-conceptBg border border-gray-100 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-conceptSecondary-dark">
-                  Tech Concept
+                <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-700">
+                  Twin Scenario
                 </span>
                 {dailyStatus.technicalConceptCompleted ? (
                   <CheckCircle2 className="w-4 h-4 text-conceptSuccess" />
@@ -99,15 +103,15 @@ export const HomeDashboardSections: React.FC<HomeDashboardSectionsProps> = ({
                   <span className="text-[10px] text-conceptText-muted font-mono">Pending</span>
                 )}
               </div>
-              <h4 className="font-bold text-xs text-conceptText line-clamp-1">How Recursion Works</h4>
+              <h4 className="font-bold text-xs text-conceptText line-clamp-1">Smart City Power Grid</h4>
               <button
                 onClick={() => {
-                  onSelectConceptPrompt('How does recursion work?');
+                  onNavigate('digital_twin_lab');
                   markDailyItemCompleted('technical');
                 }}
-                className="w-full py-1.5 rounded-xl bg-white hover:bg-conceptSecondary hover:text-conceptText text-conceptText text-xs font-semibold shadow-xs border border-gray-200 transition-all text-center block"
+                className="w-full py-1.5 rounded-xl bg-white hover:bg-cyan-600 hover:text-white text-conceptText text-xs font-semibold shadow-xs border border-gray-200 transition-all text-center block"
               >
-                {dailyStatus.technicalConceptCompleted ? 'Replay 3D Scene' : 'Explore Concept'}
+                {dailyStatus.technicalConceptCompleted ? 'Review Simulation' : 'Run Simulation'}
               </button>
             </div>
 
@@ -174,37 +178,79 @@ export const HomeDashboardSections: React.FC<HomeDashboardSectionsProps> = ({
           </div>
         </div>
 
-        {/* Popular Technical Concepts */}
+        {/* Digital Twin Simulation Environments */}
         <div className="bg-white rounded-card-lg p-6 shadow-soft border border-white/60">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center space-x-2">
-              <Box className="w-5 h-5 text-conceptSecondary-dark" />
-              <h3 className="font-bold text-base text-conceptText">Popular 3D Technical Concepts</h3>
+              <Boxes className="w-5 h-5 text-cyan-600" />
+              <div>
+                <h3 className="font-bold text-base text-conceptText">Digital Twin Simulation Lab</h3>
+                <p className="text-[11px] text-conceptText-muted">Interactive 3D physics, real-time sensor telemetry & What-If testing</p>
+              </div>
             </div>
             <button
-              onClick={() => onNavigate('three_learn')}
-              className="text-xs font-bold text-conceptSecondary-dark hover:underline flex items-center space-x-1"
+              onClick={() => onNavigate('digital_twin_lab')}
+              className="text-xs font-bold text-cyan-700 hover:underline flex items-center space-x-1"
             >
-              <span>Browse Catalog</span>
+              <span>Launch Lab</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {popularConcepts.map((c, i) => (
-              <div
-                key={i}
-                onClick={() => onSelectConceptPrompt(c.prompt)}
-                className="p-3.5 rounded-2xl bg-conceptBg hover:bg-conceptSecondary/10 border border-gray-200/70 hover:border-conceptSecondary/40 transition-all cursor-pointer group"
-              >
-                <span className="text-[10px] font-semibold text-conceptSecondary-dark uppercase block mb-1">
-                  {c.category}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div
+              onClick={() => onNavigate('digital_twin_lab')}
+              className="p-3.5 rounded-2xl bg-cyan-50/50 hover:bg-cyan-50 border border-cyan-200/60 transition-all cursor-pointer group"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="p-1.5 rounded-lg bg-cyan-600 text-white">
+                  <Building2 className="w-4 h-4" />
                 </span>
-                <h4 className="text-xs font-bold text-conceptText group-hover:text-conceptSecondary-dark transition-colors">
-                  {c.title}
-                </h4>
+                <span className="text-[10px] font-bold text-cyan-700 uppercase">Urban Grid</span>
               </div>
-            ))}
+              <h4 className="text-xs font-bold text-conceptText group-hover:text-cyan-700 transition-colors">
+                Smart City Twin
+              </h4>
+              <p className="text-[11px] text-conceptText-muted mt-1 line-clamp-2">
+                Traffic lights, solar microgrid, water network & AQI sensor telemetry.
+              </p>
+            </div>
+
+            <div
+              onClick={() => onNavigate('digital_twin_lab')}
+              className="p-3.5 rounded-2xl bg-indigo-50/50 hover:bg-indigo-50 border border-indigo-200/60 transition-all cursor-pointer group"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="p-1.5 rounded-lg bg-indigo-600 text-white">
+                  <Factory className="w-4 h-4" />
+                </span>
+                <span className="text-[10px] font-bold text-indigo-700 uppercase">Industry 4.0</span>
+              </div>
+              <h4 className="text-xs font-bold text-conceptText group-hover:text-indigo-700 transition-colors">
+                Smart Factory Twin
+              </h4>
+              <p className="text-[11px] text-conceptText-muted mt-1 line-clamp-2">
+                Conveyors, robotic arms, CNC spindle telemetry & optical inspection.
+              </p>
+            </div>
+
+            <div
+              onClick={() => onNavigate('digital_twin_lab')}
+              className="p-3.5 rounded-2xl bg-sky-50/50 hover:bg-sky-50 border border-sky-200/60 transition-all cursor-pointer group"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="p-1.5 rounded-lg bg-sky-600 text-white">
+                  <Server className="w-4 h-4" />
+                </span>
+                <span className="text-[10px] font-bold text-sky-700 uppercase">Cloud Infra</span>
+              </div>
+              <h4 className="text-xs font-bold text-conceptText group-hover:text-sky-700 transition-colors">
+                Data Center Twin
+              </h4>
+              <p className="text-[11px] text-conceptText-muted mt-1 line-clamp-2">
+                Server racks, CRAC chilled cooling loops, PDU power & PUE metrics.
+              </p>
+            </div>
           </div>
         </div>
       </div>

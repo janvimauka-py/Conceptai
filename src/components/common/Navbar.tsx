@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Sparkles, Brain, Box, BarChart3, User, Menu, X, Flame } from 'lucide-react';
+import { Sparkles, Brain, Box, Boxes, BarChart3, User, Menu, X, Flame } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useProgress } from '../../context/ProgressContext';
 
-export type NavTab = 'home' | 'logic_arena' | 'three_learn' | 'progress' | 'profile';
+export type NavTab = 'home' | 'logic_arena' | 'digital_twin_lab' | 'progress' | 'profile';
 
 interface NavbarProps {
   activeTab: NavTab;
@@ -19,7 +19,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onSelectTab, onOpenAu
   const navItems: Array<{ id: NavTab; label: string; icon: React.ReactNode }> = [
     { id: 'home', label: 'Home', icon: <Sparkles className="w-4 h-4" /> },
     { id: 'logic_arena', label: 'Logic Arena', icon: <Brain className="w-4 h-4" /> },
-    { id: 'three_learn', label: '3D Learn', icon: <Box className="w-4 h-4" /> },
+    { id: 'digital_twin_lab', label: 'Digital Twin Lab', icon: <Boxes className="w-4 h-4 text-cyan-600" /> },
     { id: 'progress', label: 'My Progress', icon: <BarChart3 className="w-4 h-4" /> },
     { id: 'profile', label: 'Profile', icon: <User className="w-4 h-4" /> },
   ];
