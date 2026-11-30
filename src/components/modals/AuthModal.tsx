@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, User, Mail, Lock, Sparkles, CheckCircle2, Phone, Camera, Upload } from 'lucide-react';
+import { X, User, Mail, Lock, CheckCircle2, Phone, Camera, Upload } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 interface AuthModalProps {
@@ -8,8 +8,8 @@ interface AuthModalProps {
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
-  const { user, isGuest, signIn, signUp, signOut, continueAsGuest } = useAuth();
-  const [isSignUp, setIsSignUp] = useState(false);
+  const { user, isGuest, signIn, signUp, signOut } = useAuth();
+  const [isSignUp, setIsSignUp] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -79,11 +79,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
       }
     }
     setLoading(false);
-  };
-
-  const handleGuest = () => {
-    continueAsGuest();
-    onClose();
   };
 
   return (
@@ -308,24 +303,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                   }}
                   className="text-xs text-conceptPrimary hover:underline font-medium"
                 >
-                  {isSignUp ? 'Already have an account? Sign In' : 'Need an account? Sign Up'}
+                  {isSignUp ? 'Already have an account? Login' : 'Need an account? Sign Up'}
                 </button>
               </div>
-
-              <div className="relative flex py-1 items-center">
-                <div className="flex-grow border-t border-gray-200"></div>
-                <span className="flex-shrink mx-2 text-[10px] text-conceptText-muted uppercase">Or</span>
-                <div className="flex-grow border-t border-gray-200"></div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleGuest}
-                className="w-full py-2 rounded-full bg-conceptBg hover:bg-gray-200 text-conceptText text-xs font-semibold transition-all flex items-center justify-center space-x-1.5"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-conceptSecondary-dark" />
-                <span>Continue in Guest Mode (Local Storage)</span>
-              </button>
             </form>
           )}
         </div>

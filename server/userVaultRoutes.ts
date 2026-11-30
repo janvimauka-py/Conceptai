@@ -122,16 +122,17 @@ export function registerUserVaultRoutes(app: Express): void {
   app.post('/api/user-vault/login', (req, res) => {
     const { email, password = '' } = req.body || {};
     const normEmail = String(email || '').trim().toLowerCase();
+    if (!normEmail || !String(password).trim()) {
+      return res.status(400).json({ error: 'Email and password are required.' });
+    }
     const vault = loadVault();
     const acc = vault.accountsByEmail[normEmail];
     if (!acc) {
       return res.status(404).json({ error: 'No account found for this email. Please Sign Up first.' });
     }
-    if (password) {
-      const candidate = hashPassword(String(password), acc.salt);
-      if (candidate !== acc.passwordHash) {
-        return res.status(401).json({ error: 'Incorrect password.' });
-      }
+    const candidate = hashPassword(String(password), acc.salt);
+    if (candidate !== acc.passwordHash) {
+      return res.status(401).json({ error: 'Incorrect password.' });
     }
     return res.json({ profile: acc.profile, data: acc.data });
   });

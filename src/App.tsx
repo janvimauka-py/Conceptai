@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { AuthProvider } from './context/AuthContext';
+import React, { useState, useEffect } from 'react';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { ProgressProvider } from './context/ProgressContext';
 import { LearningProvider, useLearning } from './context/LearningContext';
 import { Navbar, NavTab } from './components/common/Navbar';
@@ -16,16 +16,28 @@ import { QuizModal } from './components/modals/QuizModal';
 import { ShareModal } from './components/modals/ShareModal';
 import { AuthModal } from './components/modals/AuthModal';
 import { ErrorRetryModal } from './components/modals/ErrorRetryModal';
+import { AuthGatePage } from './components/auth/AuthGatePage';
+import { WelcomePopupModal } from './components/modals/WelcomePopupModal';
 import { TwinEnvironmentId } from './types/digitalTwin';
-import { Box, Bot } from 'lucide-react';
+import { Box, Bot, Atom } from 'lucide-react';
 
 const AppContent: React.FC = () => {
+  const { user, loading, justRegistered, clearJustRegistered } = useAuth();
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const [activeTwinEnv, setActiveTwinEnv] = useState<TwinEnvironmentId | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [errorModalOpen, setErrorModalOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
+
+  useEffect(() => {
+    if (!user || user.isGuest) {
+      setActiveTab('home');
+      setActiveTwinEnv(null);
+      setAuthModalOpen(false);
+      setAiAssistantOpen(false);
+    }
+  }, [user]);
 
   const {
     visualStyle,
@@ -64,6 +76,24 @@ const AppContent: React.FC = () => {
       setActiveTwinEnv(null);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#EEF4FF] via-[#F4F2FF] to-[#E6ECFF]">
+        <div className="flex flex-col items-center gap-3 bg-white/90 backdrop-blur-xl px-8 py-6 rounded-3xl shadow-xl border border-white">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#2563EB] to-[#7C3AED] text-white flex items-center justify-center animate-pulse shadow-md">
+            <Atom className="w-6 h-6" />
+          </div>
+          <p className="text-sm font-bold text-slate-700">Verifying ConceptAI session...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Strictly block dashboard access until user has signed up or logged in
+  if (!user || user.isGuest) {
+    return <AuthGatePage />;
+  }
 
   return (
     <div className="min-h-screen text-slate-900 flex flex-col selection:bg-blue-500/20 selection:text-blue-700">
@@ -164,6 +194,14 @@ const AppContent: React.FC = () => {
 
       {authModalOpen && (
         <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+      )}
+
+      {justRegistered && user && (
+        <WelcomePopupModal
+          isOpen={justRegistered}
+          displayName={user.displayName}
+          onClose={clearJustRegistered}
+        />
       )}
 
       {errorModalOpen && (

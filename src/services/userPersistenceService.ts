@@ -11,7 +11,32 @@ import { PuzzleAttemptRecord } from '../types/puzzles';
 
 const ACCOUNTS_REGISTRY_KEY = 'conceptai_accounts_registry_v1';
 const ACTIVE_LOCAL_SESSION_KEY = 'conceptai_active_local_user_id_v1';
+const RETURNING_USER_FLAG_KEY = 'conceptai_returning_user_v1';
 const USER_KEY_PREFIX = 'conceptai_user_';
+
+export function hasReturningUserHistory(): boolean {
+  try {
+    return localStorage.getItem(RETURNING_USER_FLAG_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function markReturningUser(): void {
+  try {
+    localStorage.setItem(RETURNING_USER_FLAG_KEY, 'true');
+  } catch {
+    // Ignore storage unavailability
+  }
+}
+
+export function clearReturningUserFlag(): void {
+  try {
+    localStorage.removeItem(RETURNING_USER_FLAG_KEY);
+  } catch {
+    // Ignore
+  }
+}
 
 export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   notificationsEnabled: true,
@@ -121,6 +146,7 @@ export function registerLocalAccount(params: {
   writeJson(ACCOUNTS_REGISTRY_KEY, reg);
   writeJson(userKey(uid, 'profile'), profile);
   localStorage.setItem(ACTIVE_LOCAL_SESSION_KEY, normalizedEmail);
+  markReturningUser();
   return { profile };
 }
 
@@ -130,6 +156,7 @@ export function loginLocalAccount(
 ): { profile?: UserProfile; error?: string } {
   const normalizedEmail = email.trim().toLowerCase();
   if (!normalizedEmail) return { error: 'Email is required.' };
+  if (!password) return { error: 'Password is required.' };
   const reg = getLocalAccountsRegistry();
   const existing = reg[normalizedEmail];
 
@@ -137,7 +164,7 @@ export function loginLocalAccount(
     return { error: 'No account found for this email. Please create an account via Sign Up.' };
   }
 
-  if (password && existing.passwordHash !== simpleHash(password)) {
+  if (existing.passwordHash !== simpleHash(password)) {
     return { error: 'Incorrect password. Please try again.' };
   }
 
@@ -150,6 +177,7 @@ export function loginLocalAccount(
     isGuest: false,
   };
   localStorage.setItem(ACTIVE_LOCAL_SESSION_KEY, normalizedEmail);
+  markReturningUser();
   return { profile: restored };
 }
 
@@ -302,6 +330,7 @@ export function setActiveLocalSessionEmail(email: string, profile: UserProfile):
   writeJson(ACCOUNTS_REGISTRY_KEY, reg);
   writeJson(userKey(profile.id, 'profile'), { ...profile, isGuest: false });
   localStorage.setItem(ACTIVE_LOCAL_SESSION_KEY, normalized);
+  markReturningUser();
 }
 
 export async function pushUserSnapshotToVault(userId: string): Promise<void> {
@@ -367,6 +396,9 @@ export function deleteAllDataForUser(userId: string, email?: string): void {
     }
     if (localStorage.getItem(ACTIVE_LOCAL_SESSION_KEY) === normalized) {
       clearActiveSessionOnly();
+    }
+    if (Object.keys(reg).length === 0) {
+      clearReturningUserFlag();
     }
   }
 }
