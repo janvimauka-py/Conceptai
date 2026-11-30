@@ -1,5 +1,5 @@
 import React from 'react';
-import { Brain, Box, BarChart3, User, Settings, Bot } from 'lucide-react';
+import { Home, Brain, Box, BarChart3, User, Settings, Bot } from 'lucide-react';
 import { NavTab } from './Navbar';
 
 interface LeftSidebarProps {
@@ -16,6 +16,13 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   onOpenAIAssistant,
 }) => {
   const items = [
+    {
+      id: 'home',
+      label: 'Home',
+      icon: <Home className="w-4 h-4" />,
+      active: activeTab === 'home',
+      onClick: () => onSelectTab('home'),
+    },
     {
       id: 'logic_arena',
       label: 'Logic Arena',

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
+  Home,
   Brain,
   Box,
   BarChart3,
@@ -43,7 +44,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onSelectTab, onOpenAu
   const displayName = user ? (isGuest ? 'Guest' : user.displayName) : 'Janvi';
   const avatarInitial = displayName.charAt(0).toUpperCase() || 'J';
 
-  // Exact Final Navigation Order: 1. Logic Arena, 2. 3D Labs, 3. Progress, 4. Profile
+  // Navigation Order: 1. Home, 2. Logic Arena, 3. 3D Labs, 4. Progress, 5. Profile
   const navItems: Array<{
     id: NavTab;
     label: string;
@@ -51,6 +52,16 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onSelectTab, onOpenAu
     isActive: boolean;
     onClick: () => void;
   }> = [
+    {
+      id: 'home',
+      label: 'Home',
+      icon: <Home className="w-4 h-4" />,
+      isActive: activeTab === 'home',
+      onClick: () => {
+        onSelectTab('home');
+        setMobileMenuOpen(false);
+      },
+    },
     {
       id: 'logic_arena',
       label: 'Logic Arena',
@@ -147,7 +158,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onSelectTab, onOpenAu
         {/* Center Floating Glass Pill Navigation (Equal Spacing, Blue-Violet Gradients) */}
         <nav
           aria-label="Primary Navigation"
-          className="hidden md:grid grid-cols-4 items-center gap-1.5 bg-white/90 backdrop-blur-md p-1.5 rounded-full border border-white shadow-[0_8px_28px_-4px_rgba(59,91,219,0.14)]"
+          className="hidden md:grid grid-cols-5 items-center gap-1.5 bg-white/90 backdrop-blur-md p-1.5 rounded-full border border-white shadow-[0_8px_28px_-4px_rgba(59,91,219,0.14)]"
         >
           {navItems.map((item) => (
             <button
