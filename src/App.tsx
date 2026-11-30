@@ -5,6 +5,7 @@ import { LearningProvider, useLearning } from './context/LearningContext';
 import { Navbar, NavTab } from './components/common/Navbar';
 import { LeftSidebar } from './components/common/LeftSidebar';
 import { AIAssistantDrawer } from './components/common/AIAssistantDrawer';
+import { HomePage } from './pages/HomePage';
 import { LogicArenaPage } from './pages/LogicArenaPage';
 import { DigitalTwinLabPage } from './pages/DigitalTwinLabPage';
 import { ProgressPage } from './pages/ProgressPage';
@@ -19,7 +20,7 @@ import { TwinEnvironmentId } from './types/digitalTwin';
 import { Box, Bot } from 'lucide-react';
 
 const AppContent: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<NavTab>('logic_arena');
+  const [activeTab, setActiveTab] = useState<NavTab>('home');
   const [activeTwinEnv, setActiveTwinEnv] = useState<TwinEnvironmentId | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [errorModalOpen, setErrorModalOpen] = useState(false);
@@ -43,6 +44,13 @@ const AppContent: React.FC = () => {
     showShareModal,
     setShowShareModal,
   } = useLearning();
+
+  const handleSelectConceptPrompt = (_prompt: string, envId?: TwinEnvironmentId) => {
+    if (envId) {
+      setActiveTwinEnv(envId);
+    }
+    setActiveTab('digital_twin_lab');
+  };
 
   const handleConfirmStoryboard = (confirmedStoryboard: any) => {
     setActiveStoryboard(confirmedStoryboard);
@@ -76,6 +84,12 @@ const AppContent: React.FC = () => {
         />
 
         <main className="flex-1 min-w-0">
+          {activeTab === 'home' && (
+            <HomePage
+              onNavigate={handleSelectTab}
+              onSelectConceptPrompt={handleSelectConceptPrompt}
+            />
+          )}
           {activeTab === 'logic_arena' && <LogicArenaPage />}
           {activeTab === 'digital_twin_lab' && (
             <DigitalTwinLabPage

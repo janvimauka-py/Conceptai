@@ -26,9 +26,12 @@ import {
   ChevronUp,
   User,
   Globe,
+  Car,
+  Building2,
 } from 'lucide-react';
 import { exploreConceptAPI, ConceptExplanation } from '../../services/apiClient';
 import { InteractiveConcept3DViewer } from './InteractiveConcept3DViewer';
+import { FuturisticEarthCanvas } from './FuturisticHomeHeroScene';
 import { NavTab } from '../common/Navbar';
 import { TwinEnvironmentId } from '../../types/digitalTwin';
 
@@ -52,19 +55,6 @@ interface MinimalAISearchExperienceProps {
   onNavigate: (tab: NavTab) => void;
   onSelectConceptPrompt: (prompt: string, envId?: TwinEnvironmentId) => void;
 }
-
-const SAMPLE_CONCEPTS = [
-  'How does a nuclear power plant work?',
-  'Explain quantum computing.',
-  'How does rainfall affect a city?',
-  'How does an electric vehicle work?',
-  'Explain black holes.',
-  'How does the human heart function?',
-  "Newton's second law: F = ma",
-  'Schrödinger wave equation',
-  'Pointers in C language',
-  'QuickSort vs MergeSort',
-];
 
 type KnowledgeTab = 'all' | 'physics' | 'scientists' | 'equations' | 'cs' | 'math' | 'roadmaps';
 
@@ -212,102 +202,307 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const QUICK_EXPLORE_TOPICS: Array<{ prompt: string; icon: React.ReactNode }> = [
+    {
+      prompt: 'How does a nuclear power plant work?',
+      icon: <Zap className="w-3.5 h-3.5 text-cyan-400 shrink-0" />,
+    },
+    {
+      prompt: 'Explain quantum computing.',
+      icon: <Atom className="w-3.5 h-3.5 text-sky-400 shrink-0" />,
+    },
+    {
+      prompt: 'How does rainfall affect a city?',
+      icon: <Building2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />,
+    },
+    {
+      prompt: 'How does an electric vehicle work?',
+      icon: <Car className="w-3.5 h-3.5 text-cyan-300 shrink-0" />,
+    },
+    {
+      prompt: 'Explain black holes.',
+      icon: <Sparkles className="w-3.5 h-3.5 text-violet-400 shrink-0" />,
+    },
+    {
+      prompt: 'How does the human heart function?',
+      icon: <Heart className="w-3.5 h-3.5 text-sky-300 shrink-0" />,
+    },
+  ];
+
   const hasSearched = Boolean(result || isLoading || error);
 
   return (
-    <div className={`max-w-6xl mx-auto px-4 py-8 md:py-12 space-y-10 animate-fade-in text-slate-100 ${!hasSearched ? 'min-h-[70vh] flex flex-col justify-center' : ''}`}>
-      {/* 1. Header & Minimal AI Search Bar */}
-      <div className="text-center space-y-4">
-        {/* Animated AI Icon with Pulsing Halo */}
-        <div className="inline-flex items-center justify-center p-3 rounded-full bg-gradient-to-tr from-blue-500/20 via-sky-400/20 to-indigo-500/20 ring-1 ring-blue-400/40 shadow-glow-primary animate-pulse">
-          <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-blue-600 via-sky-500 to-indigo-600 flex items-center justify-center text-white shadow-lg">
-            <Sparkles className="w-7 h-7 animate-spin-slow" />
-          </div>
-        </div>
+    <div className="max-w-7xl mx-auto px-2 sm:px-4 pb-10 space-y-8 animate-fade-in">
+      {/* 1. ORIGINAL CONCEPTAI FUTURISTIC EXPLORATION DASHBOARD HERO */}
+      <section className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#DCEAFE] via-[#EFF5FF] to-[#DFDCFF] border border-white/90 shadow-[0_24px_60px_-15px_rgba(59,130,246,0.22)] px-5 sm:px-10 py-10 md:py-14 min-h-[540px] flex flex-col justify-center">
+        {/* Soft Atmospheric Wave & Glowing Curves Background */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          <div className="absolute -top-28 -left-24 w-96 h-96 rounded-full bg-blue-300/30 blur-3xl" />
+          <div className="absolute -bottom-28 left-1/3 w-[520px] h-72 rounded-full bg-indigo-300/25 blur-3xl" />
+          <div className="absolute -top-16 right-1/4 w-72 h-72 rounded-full bg-white/70 blur-2xl" />
 
-        <div>
-          <h1 className="text-3xl md:text-5xl font-black tracking-tight text-white">
-            WELCOME TO <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-300 to-purple-400">CONCEPTAI</span>
-          </h1>
-          <p className="text-base md:text-lg text-slate-300 max-w-2xl mx-auto font-medium mt-2">
-            "Discover the science of everything. Understand how the world works."
-          </p>
-        </div>
-
-        {/* The One Prominent AI Search Bar */}
-        <form onSubmit={handleSubmit} className="pt-2 max-w-3xl mx-auto">
-          <div className="relative flex items-center shadow-2xl rounded-2xl bg-slate-900/90 border border-slate-700/80 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/30 transition-all p-2 backdrop-blur-md">
-            <div className="pl-3.5 pr-2 text-slate-400 flex items-center">
-              <Search className="w-5 h-5 text-cyan-400 animate-pulse" />
-            </div>
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search any concept, scientist, theory, equation or programming topic..."
-              className="w-full py-2.5 px-2 bg-transparent text-white placeholder:text-slate-400 text-sm md:text-base font-medium outline-none"
-              disabled={isLoading}
+          {/* Sweeping Orbit Ring behind AI Atom */}
+          <svg
+            viewBox="0 0 1200 500"
+            className="absolute inset-0 w-full h-full opacity-55"
+            preserveAspectRatio="none"
+          >
+            <ellipse
+              cx="600"
+              cy="125"
+              rx="235"
+              ry="42"
+              fill="none"
+              stroke="url(#heroOrbitGrad)"
+              strokeWidth="2"
+              transform="rotate(-8 600 125)"
             />
-            <button
-              type="submit"
-              disabled={isLoading || !query.trim()}
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 disabled:opacity-50 text-white font-bold text-xs md:text-sm flex items-center space-x-2 transition-all shadow-lg shadow-indigo-600/25 shrink-0"
-            >
-              {isLoading ? (
-                <>
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>Synthesizing...</span>
-                </>
-              ) : (
-                <>
-                  <span>Explore</span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
-            </button>
+            <path
+              d="M -40 430 Q 420 260 1260 440"
+              fill="none"
+              stroke="rgba(255,255,255,0.75)"
+              strokeWidth="3"
+            />
+            <defs>
+              <linearGradient id="heroOrbitGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#93C5FD" stopOpacity="0.1" />
+                <stop offset="50%" stopColor="#6366F1" stopOpacity="0.55" />
+                <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.1" />
+              </linearGradient>
+            </defs>
+          </svg>
+
+          {/* Translucent Floating Spheres */}
+          <div className="hidden md:block absolute top-16 left-[24%] w-7 h-7 rounded-full bg-gradient-to-br from-sky-300 to-blue-600 shadow-lg shadow-blue-500/30 opacity-85 animate-float-slow" />
+          <div className="hidden md:block absolute top-24 right-[30%] w-6 h-6 rounded-full bg-gradient-to-br from-blue-300 to-indigo-500 shadow-md opacity-80 animate-bounce" />
+          <div className="hidden md:block absolute bottom-28 right-[4%] w-10 h-10 rounded-full bg-gradient-to-br from-white via-sky-200 to-indigo-300 shadow-md opacity-80" />
+
+          {/* Floating Open Book (Upper-Left) */}
+          <div className="hidden md:block absolute top-14 left-6 lg:left-10 w-32 h-24 opacity-95 animate-float-slow drop-shadow-[0_14px_24px_rgba(37,99,235,0.22)]">
+            <svg viewBox="0 0 160 110" className="w-full h-full">
+              <defs>
+                <linearGradient id="bookPageL" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#FFFFFF" />
+                  <stop offset="100%" stopColor="#93C5FD" />
+                </linearGradient>
+                <linearGradient id="bookPageR" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#E0E7FF" />
+                  <stop offset="100%" stopColor="#3B82F6" />
+                </linearGradient>
+              </defs>
+              {/* Book Cover Base */}
+              <path d="M12 68 L80 94 L148 64 L80 42 Z" fill="#1D4ED8" opacity="0.85" />
+              {/* Left Fanned Pages */}
+              <path d="M22 40 Q52 24 80 78 Q48 76 18 62 Z" fill="url(#bookPageL)" />
+              <path d="M28 24 Q55 16 80 74 Q54 64 24 48 Z" fill="#FFFFFF" opacity="0.92" />
+              {/* Right Fanned Pages */}
+              <path d="M80 78 Q106 20 142 36 L140 60 Q110 76 80 78 Z" fill="url(#bookPageR)" />
+              <path d="M80 74 Q108 12 132 20 L135 42 Q106 58 80 74 Z" fill="#F8FAFC" opacity="0.92" />
+            </svg>
           </div>
 
-          {/* Depth Level Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-3 mt-3 px-2">
-            <div className="flex items-center gap-1.5 text-xs">
-              <span className="text-slate-400 font-semibold mr-1">Depth Level:</span>
-              {(['beginner', 'intermediate', 'advanced'] as const).map((lvl) => (
+          {/* Precision Blue-Steel Microscope (Lower-Left) */}
+          <div className="hidden md:block absolute bottom-12 left-4 lg:left-8 w-28 h-36 opacity-95 drop-shadow-[0_16px_26px_rgba(30,58,138,0.25)]">
+            <svg viewBox="0 0 120 160" className="w-full h-full">
+              {/* Base Plate */}
+              <rect x="20" y="134" width="76" height="14" rx="5" fill="#1E3A8A" />
+              <rect x="28" y="126" width="60" height="10" rx="3" fill="#3B82F6" />
+              {/* Curved Arm */}
+              <path
+                d="M78 128 C98 112, 98 62, 66 44"
+                fill="none"
+                stroke="#334155"
+                strokeWidth="12"
+                strokeLinecap="round"
+              />
+              {/* Eyepiece & Optical Barrel */}
+              <g transform="rotate(24 54 56)">
+                <rect x="44" y="14" width="20" height="62" rx="4" fill="#1D4ED8" />
+                <rect x="40" y="6" width="28" height="12" rx="3" fill="#0F172A" />
+                <rect x="46" y="74" width="16" height="14" rx="2" fill="#94A3B8" />
+              </g>
+              {/* Specimen Stage */}
+              <rect x="24" y="96" width="48" height="7" rx="2" fill="#0F172A" />
+              <circle cx="80" cy="86" r="10" fill="#60A5FA" stroke="#1E3A8A" strokeWidth="3" />
+            </svg>
+          </div>
+
+          {/* Miniature Modern Research Facility Silhouette (Bottom-Right) */}
+          <div className="hidden lg:block absolute bottom-6 right-5 w-36 h-24 opacity-90 drop-shadow-md">
+            <svg viewBox="0 0 160 110" className="w-full h-full">
+              <ellipse cx="80" cy="96" rx="68" ry="10" fill="#86EFAC" opacity="0.65" />
+              <rect x="36" y="42" width="52" height="52" rx="4" fill="#FFFFFF" stroke="#BFDBFE" strokeWidth="2" />
+              <rect x="88" y="54" width="38" height="40" rx="4" fill="#E0F2FE" stroke="#93C5FD" strokeWidth="2" />
+              <rect x="44" y="52" width="14" height="12" rx="2" fill="#38BDF8" />
+              <rect x="66" y="52" width="14" height="12" rx="2" fill="#38BDF8" />
+              <rect x="44" y="70" width="14" height="12" rx="2" fill="#60A5FA" />
+              <rect x="66" y="70" width="14" height="12" rx="2" fill="#60A5FA" />
+              <rect x="94" y="62" width="10" height="14" rx="2" fill="#3B82F6" />
+              <rect x="110" y="62" width="10" height="14" rx="2" fill="#3B82F6" />
+              <circle cx="26" cy="86" r="10" fill="#22C55E" opacity="0.85" />
+            </svg>
+          </div>
+
+          {/* Realistic Live Rotating 3D Earth Globe (Upper-Right) */}
+          <div className="hidden md:block absolute -top-6 -right-8 lg:top-0 lg:-right-4 opacity-95">
+            <FuturisticEarthCanvas />
+          </div>
+        </div>
+
+        {/* Foreground Interactive Hero Content */}
+        <div className="relative z-10 max-w-3xl mx-auto w-full text-center space-y-5">
+          {/* Animated Glowing AI Atom Emblem */}
+          <div className="inline-flex items-center justify-center relative w-24 h-24 mx-auto">
+            <div className="absolute inset-1 rounded-full bg-blue-500/20 blur-xl animate-pulse" />
+            <svg viewBox="0 0 120 120" className="w-24 h-24 drop-shadow-[0_10px_20px_rgba(59,130,246,0.35)]">
+              <defs>
+                <linearGradient id="atomRingA" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#38BDF8" />
+                  <stop offset="100%" stopColor="#6366F1" />
+                </linearGradient>
+                <radialGradient id="atomCoreGrad" cx="40%" cy="35%" r="65%">
+                  <stop offset="0%" stopColor="#60A5FA" />
+                  <stop offset="65%" stopColor="#2563EB" />
+                  <stop offset="100%" stopColor="#4F46E5" />
+                </radialGradient>
+              </defs>
+              <g className="origin-center animate-[spin_18s_linear_infinite]">
+                <ellipse cx="60" cy="60" rx="48" ry="18" fill="none" stroke="url(#atomRingA)" strokeWidth="4.5" transform="rotate(35 60 60)" />
+                <ellipse cx="60" cy="60" rx="48" ry="18" fill="none" stroke="url(#atomRingA)" strokeWidth="4.5" transform="rotate(-35 60 60)" />
+                <ellipse cx="60" cy="60" rx="48" ry="18" fill="none" stroke="url(#atomRingA)" strokeWidth="4.5" transform="rotate(90 60 60)" />
+                <circle cx="24" cy="36" r="5.5" fill="#38BDF8" />
+                <circle cx="96" cy="84" r="5.5" fill="#7C3AED" />
+                <circle cx="94" cy="34" r="5" fill="#60A5FA" />
+              </g>
+              <circle cx="60" cy="60" r="21" fill="url(#atomCoreGrad)" stroke="#FFFFFF" strokeWidth="2.5" />
+              <text
+                x="60"
+                y="65"
+                textAnchor="middle"
+                fill="#FFFFFF"
+                fontSize="16"
+                fontWeight="900"
+                fontFamily="system-ui, sans-serif"
+              >
+                AI
+              </text>
+            </svg>
+          </div>
+
+          {/* 1. Large Heading & 2. Subtitle */}
+          <div className="space-y-2">
+            <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-black tracking-tight leading-none text-slate-900 drop-shadow-xs">
+              WELCOME TO{' '}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#7C3AED]">
+                CONCEPTAI
+              </span>
+            </h1>
+            <p className="text-sm sm:text-lg text-slate-700 font-semibold max-w-2xl mx-auto">
+              “Discover the science of everything. Understand how the world works.”
+            </p>
+          </div>
+
+          {/* 3. Large Interactive AI Concept Search Bar */}
+          <form onSubmit={handleSubmit} className="pt-2 space-y-3">
+            <div className="relative flex items-center rounded-2xl bg-[#0B1736]/95 border border-blue-400/35 focus-within:border-cyan-400 focus-within:ring-4 focus-within:ring-blue-500/20 transition-all p-1.5 sm:p-2 shadow-[0_18px_40px_-10px_rgba(15,23,42,0.48)]">
+              <div className="pl-3.5 pr-2 text-cyan-400 flex items-center">
+                <Search className="w-5 h-5" />
+              </div>
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search any concept, scientist, theory, equation or programming topic..."
+                className="w-full py-2.5 sm:py-3 px-2 bg-transparent text-white placeholder:text-slate-300/80 text-xs sm:text-base font-medium outline-none"
+                disabled={isLoading}
+              />
+              <button
+                type="submit"
+                disabled={isLoading || !query.trim()}
+                className="px-5 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#0EA5E9] via-[#3B82F6] to-[#7C3AED] hover:from-[#0284C7] hover:to-[#6D28D9] disabled:opacity-50 text-white font-extrabold text-xs sm:text-sm flex items-center gap-2 transition-all shadow-lg shadow-indigo-600/30 shrink-0"
+              >
+                {isLoading ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    <span>Exploring...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Explore</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* 4. Beginner, Intermediate & Advanced Depth Selectors + Gemini Badge */}
+            <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs sm:text-sm font-extrabold text-slate-800 mr-1">
+                  Depth Level:
+                </span>
+                {(['beginner', 'intermediate', 'advanced'] as const).map((lvl) => (
+                  <button
+                    key={lvl}
+                    type="button"
+                    onClick={() => handleDifficultySwitch(lvl)}
+                    className={`px-4 py-1.5 rounded-full text-xs font-extrabold capitalize transition-all ${
+                      difficultyLevel === lvl
+                        ? 'bg-gradient-to-r from-[#2563EB] to-[#3B82F6] text-white shadow-md shadow-blue-500/30 scale-[1.03]'
+                        : 'bg-[#101E3E] text-slate-200 hover:bg-[#192D5B] border border-slate-700/60'
+                    }`}
+                  >
+                    {lvl}
+                  </button>
+                ))}
+              </div>
+
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                <span>Powered by</span>
+                <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-white shadow-xs text-[11px] font-black text-blue-600">
+                  G
+                </span>
+                <span className="font-bold text-slate-800">Google Gemini 3.5 Flash Lite</span>
+              </div>
+            </div>
+          </form>
+
+          {/* 5. Quick Explore Topic Buttons */}
+          <div className="pt-2 space-y-2">
+            <div className="flex flex-wrap justify-center items-center gap-2.5">
+              <span className="text-xs sm:text-sm font-extrabold text-slate-800 mr-1">
+                Quick Explore:
+              </span>
+              {QUICK_EXPLORE_TOPICS.slice(0, 3).map((item) => (
                 <button
-                  key={lvl}
+                  key={item.prompt}
                   type="button"
-                  onClick={() => handleDifficultySwitch(lvl)}
-                  className={`px-3 py-1 rounded-lg capitalize font-semibold transition-all border ${
-                    difficultyLevel === lvl
-                      ? 'bg-blue-600 text-white border-blue-400 shadow'
-                      : 'bg-slate-900/70 text-slate-400 border-slate-800 hover:text-white'
-                  }`}
+                  onClick={() => handleSearch(item.prompt)}
+                  disabled={isLoading}
+                  className="px-3.5 py-2 rounded-full text-xs font-semibold bg-[#101E3E]/95 hover:bg-[#1B2F5E] text-white border border-blue-400/25 shadow-sm transition-all flex items-center gap-2 hover:-translate-y-0.5"
                 >
-                  {lvl}
+                  {item.icon}
+                  <span>{item.prompt}</span>
                 </button>
               ))}
             </div>
-
-            <div className="text-[11px] text-slate-400 italic">
-              Powered by Google Gemini 3.5 Flash Lite
+            <div className="flex flex-wrap justify-center items-center gap-2.5">
+              {QUICK_EXPLORE_TOPICS.slice(3).map((item) => (
+                <button
+                  key={item.prompt}
+                  type="button"
+                  onClick={() => handleSearch(item.prompt)}
+                  disabled={isLoading}
+                  className="px-3.5 py-2 rounded-full text-xs font-semibold bg-[#101E3E]/95 hover:bg-[#1B2F5E] text-white border border-blue-400/25 shadow-sm transition-all flex items-center gap-2 hover:-translate-y-0.5"
+                >
+                  {item.icon}
+                  <span>{item.prompt}</span>
+                </button>
+              ))}
             </div>
           </div>
-        </form>
-
-        {/* Suggestion Quick-Pills */}
-        <div className="pt-2 flex flex-wrap justify-center items-center gap-2 max-w-3xl mx-auto">
-          <span className="text-xs font-semibold text-slate-400">Quick Explore:</span>
-          {SAMPLE_CONCEPTS.slice(0, 6).map((concept, i) => (
-            <button
-              key={i}
-              onClick={() => handleSearch(concept)}
-              disabled={isLoading}
-              className="px-3 py-1 rounded-full text-xs font-medium bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-cyan-300 border border-slate-800 transition-colors"
-            >
-              {concept}
-            </button>
-          ))}
         </div>
-      </div>
+      </section>
 
       {/* 2. Loading Animation Panel */}
       {isLoading && (

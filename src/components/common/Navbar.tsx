@@ -14,7 +14,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useProgress } from '../../context/ProgressContext';
 
-export type NavTab = 'logic_arena' | 'digital_twin_lab' | 'progress' | 'profile';
+export type NavTab = 'home' | 'logic_arena' | 'digital_twin_lab' | 'progress' | 'profile';
 
 interface NavbarProps {
   activeTab: NavTab;
@@ -128,7 +128,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onSelectTab, onOpenAu
       <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3">
         {/* ConceptAI Brand Logo */}
         <div
-          onClick={() => onSelectTab('logic_arena')}
+          onClick={() => onSelectTab('home')}
           className="flex items-center space-x-2.5 cursor-pointer select-none group shrink-0"
         >
           <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#3B82F6] via-[#6366F1] to-[#22D3EE] flex items-center justify-center text-white shadow-md shadow-indigo-500/25 group-hover:scale-105 transition-transform">
