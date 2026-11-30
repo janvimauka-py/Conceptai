@@ -38,7 +38,7 @@ export const AILogicCoachPanel: React.FC<AILogicCoachPanelProps> = ({
     onHintUsed?.();
   };
 
-  const handleAskGeminiCoach = async () => {
+  const handleAskAICoach = async () => {
     setLoading(true);
     setAiError(null);
     onHintUsed?.();
@@ -58,7 +58,7 @@ export const AILogicCoachPanel: React.FC<AILogicCoachPanelProps> = ({
         difficultyLevel: mappedLevel,
       });
     } catch (err: any) {
-      setAiError(err?.message || 'Unable to reach Gemini Logic Coach endpoint.');
+      setAiError(err?.message || 'Unable to reach AI Logic Coach endpoint.');
     } finally {
       setLoading(false);
     }
@@ -73,7 +73,7 @@ export const AILogicCoachPanel: React.FC<AILogicCoachPanelProps> = ({
           </div>
           <div>
             <h4 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
-              AI Logic Coach • Gemini Live
+              AI Logic Coach • Groq Live
             </h4>
             <p className="text-[11px] text-slate-500 font-medium">
               Non-spoilers deduction method, trap alerts & core principle for {gameTitle}
@@ -94,12 +94,12 @@ export const AILogicCoachPanel: React.FC<AILogicCoachPanelProps> = ({
           )}
           <button
             type="button"
-            onClick={handleAskGeminiCoach}
+            onClick={handleAskAICoach}
             disabled={loading}
             className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all"
           >
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <HelpCircle className="w-3.5 h-3.5" />}
-            {loading ? 'Analyzing Puzzle...' : 'Ask Gemini Coach'}
+            {loading ? 'Analyzing Puzzle...' : 'Ask AI Coach'}
           </button>
         </div>
       </div>
@@ -122,7 +122,7 @@ export const AILogicCoachPanel: React.FC<AILogicCoachPanelProps> = ({
         <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-800 flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
           <div>
-            <p className="font-bold">Gemini Logic Coach Error</p>
+            <p className="font-bold">AI Logic Coach Error</p>
             <p>{aiError}</p>
           </div>
         </div>

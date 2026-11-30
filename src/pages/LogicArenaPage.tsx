@@ -162,7 +162,7 @@ export const LogicArenaPage: React.FC = () => {
               Think Beyond Limits. Solve the Impossible.
             </p>
             <p className="text-xs md:text-sm text-slate-300 leading-relaxed max-w-xl">
-              Enter immersive 3D worlds, challenge your intelligence and solve complex real-world problems with live Gemini AI coaching and visual 3D replays.
+              Enter immersive 3D worlds, challenge your intelligence and solve complex real-world problems with live AI coaching and visual 3D replays.
             </p>
           </div>
 

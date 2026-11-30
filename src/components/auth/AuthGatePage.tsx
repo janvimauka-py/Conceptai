@@ -87,7 +87,7 @@ export const AuthGatePage: React.FC = () => {
     {
       icon: <Sparkles className="w-4 h-4 text-blue-600" />,
       title: 'Futuristic AI Concept Explorer',
-      desc: 'Beginner, Intermediate & Advanced explanations powered by Gemini.',
+      desc: 'Beginner, Intermediate & Advanced explanations powered by Groq AI.',
     },
     {
       icon: <Brain className="w-4 h-4 text-indigo-600" />,
@@ -144,7 +144,7 @@ export const AuthGatePage: React.FC = () => {
             </h1>
             <p className="text-sm text-slate-600 leading-relaxed max-w-lg">
               {mode === 'signup'
-                ? 'Sign up once to unlock the complete ConceptAI dashboard and automatically save your streaks, scores, 3D simulations, and Gemini conversations.'
+                ? 'Sign up once to unlock the complete ConceptAI dashboard and automatically save your streaks, scores, 3D simulations, and AI conversations.'
                 : 'Log in with your ConceptAI account to pick up right where you left off with all saved progress restored.'}
             </p>
           </div>

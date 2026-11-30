@@ -142,7 +142,7 @@ const AppContent: React.FC = () => {
         <Bot className="w-6 h-6" />
       </button>
 
-      {/* Context-Aware Gemini AI Assistant */}
+      {/* Context-Aware ConceptAI Assistant */}
       <AIAssistantDrawer
         isOpen={aiAssistantOpen}
         onClose={() => setAiAssistantOpen(false)}
@@ -227,7 +227,7 @@ const AppContent: React.FC = () => {
           <div className="flex items-center space-x-4 text-[11px]">
             <span>3D Interactive Reasoning &amp; Simulation</span>
             <span>•</span>
-            <span>Powered by Google Gemini AI</span>
+            <span>Powered by Groq &amp; ConceptAI Engine</span>
           </div>
         </div>
       </footer>

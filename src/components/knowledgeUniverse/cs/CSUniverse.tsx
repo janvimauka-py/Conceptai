@@ -176,7 +176,7 @@ export const CSUniverse: React.FC<CSUniverseProps> = ({ onAskAI }) => {
                   className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-xs text-white transition-colors flex items-center justify-center gap-2 shadow"
                 >
                   <Sparkles className="w-4 h-4" />
-                  Ask Gemini AI Tutor about "{selectedModule.title}"
+                  Ask ConceptAI Tutor about "{selectedModule.title}"
                 </button>
               )}
             </div>

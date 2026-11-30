@@ -127,7 +127,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
         difficultyLevel: 'intermediate',
       });
     } catch (err: any) {
-      setError(err?.message || 'Unable to reach Gemini AI service right now. Please retry.');
+      setError(err?.message || 'Unable to reach ConceptAI service right now. Please retry.');
     } finally {
       setIsLoading(false);
     }
@@ -146,7 +146,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
               <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
                 AI Digital Twin Guide
                 <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
-                  Gemini Live
+                  Groq Live
                 </span>
               </h3>
               <p className="text-[11px] text-slate-500 font-medium">
@@ -205,7 +205,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
             <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center space-y-2 text-center">
               <Loader2 className="w-6 h-6 text-blue-600 animate-spin" />
               <p className="text-xs font-bold text-slate-700">
-                Analyzing {envMetadata ? envMetadata.name : 'concept'} with Gemini AI...
+                Analyzing {envMetadata ? envMetadata.name : 'concept'} with ConceptAI...
               </p>
             </div>
           )}
@@ -215,7 +215,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
             <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-start space-x-2 text-xs text-rose-700">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <div className="flex-1">
-                <p className="font-bold">Gemini Service Notice</p>
+                <p className="font-bold">AI Service Notice</p>
                 <p className="mt-0.5">{error}</p>
               </div>
             </div>
@@ -230,7 +230,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
                     {answer.subject || 'Engineering Guide'}
                   </span>
                   <span className="text-[10px] font-semibold text-emerald-700 flex items-center gap-1">
-                    <Sparkles className="w-3 h-3" /> Gemini Explanation
+                    <Sparkles className="w-3 h-3" /> ConceptAI Explanation
                   </span>
                 </div>
                 <h4 className="text-sm font-extrabold text-slate-900">{answer.topic}</h4>

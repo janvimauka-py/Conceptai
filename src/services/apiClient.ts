@@ -209,7 +209,7 @@ function getFallbackClientStoryboard(topic: string, style = 'cartoon', level = '
 }
 
 // ----------------------------------------------------------------------------
-// ConceptAI: Gemini-Powered Concept Exploration Interface & API Client
+// ConceptAI: Groq-Powered Concept Exploration Interface & API Client
 // ----------------------------------------------------------------------------
 export interface ConceptEquation {
   name: string;
@@ -275,6 +275,22 @@ export interface ConceptExplanation {
   model?: string;
 }
 
+function getApiEndpoints(path: string): string[] {
+  const configuredBase = ((import.meta as any).env?.VITE_API_BASE_URL || '').replace(/\/$/, '');
+  const list: string[] = [];
+  if (configuredBase) {
+    list.push(`${configuredBase}${path}`);
+  }
+  list.push(path);
+  if (
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ) {
+    list.push(`http://localhost:3001${path}`);
+  }
+  return Array.from(new Set(list));
+}
+
 export async function exploreConceptAPI(
   topic: string,
   difficultyLevel: 'beginner' | 'intermediate' | 'advanced' = 'intermediate'
@@ -285,7 +301,7 @@ export async function exploreConceptAPI(
   grounded?: boolean;
   groundingSources?: Array<{ title: string; url: string }>;
 }> {
-  const endpoints = ['/api/gemini-concept', 'http://localhost:3001/api/gemini-concept'];
+  const endpoints = getApiEndpoints('/api/concept-explore');
   let lastError: Error | null = null;
 
   for (const endpoint of endpoints) {
@@ -301,22 +317,23 @@ export async function exploreConceptAPI(
         if (data.concept) {
           return {
             concept: data.concept,
-            provider: data.provider || 'gemini',
-            model: data.model || 'gemini-3.5-flash-lite',
+            provider: data.provider || 'groq',
+            model: data.model || 'openai/gpt-oss-120b',
             grounded: data.grounded || false,
             groundingSources: data.groundingSources || data.concept.groundingSources,
           };
         }
       } else {
         const errorJson = await res.json().catch(() => ({}));
-        const message = errorJson.error || `Server returned error HTTP ${res.status}`;
+        const message = errorJson.error || `Server returned HTTP ${res.status}`;
         lastError = new Error(message);
       }
     } catch (err: any) {
-      lastError = err instanceof Error ? err : new Error(String(err));
+      if (!lastError) {
+        lastError = err instanceof Error ? err : new Error(String(err));
+      }
     }
   }
 
-  // Do not silently return local_fallback - throw the actual error so user/UI sees the real issue
-  throw lastError || new Error('Unable to connect to ConceptAI Gemini API service. Please verify server status.');
+  throw lastError || new Error('Unable to connect to ConceptAI backend service. Please verify server status.');
 }

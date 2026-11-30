@@ -135,7 +135,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onSelectTab, onOpenAu
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full px-3 sm:px-6 pt-3 pb-1">
+    <header className="sticky top-0 z-40 w-full px-3 sm:px-6 py-2.5 bg-[#EEF4FF]/90 backdrop-blur-xl border-b border-white/80 shadow-[0_6px_24px_-8px_rgba(37,99,235,0.14)]">
       <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3">
         {/* ConceptAI Brand Logo */}
         <div
@@ -164,7 +164,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onSelectTab, onOpenAu
             <button
               key={item.id}
               onClick={item.onClick}
-              className={`flex items-center justify-center space-x-2 px-5 py-2 rounded-full text-xs font-extrabold transition-all duration-200 ${
+              className={`flex items-center justify-center space-x-2 px-4 lg:px-5 py-2 rounded-full text-xs font-extrabold whitespace-nowrap transition-all duration-200 ${
                 item.isActive
                   ? 'bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#7C3AED] text-white shadow-md shadow-indigo-500/25 scale-[1.02]'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-indigo-50/70'

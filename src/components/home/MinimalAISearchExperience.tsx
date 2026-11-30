@@ -94,8 +94,8 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
   const [isLoading, setIsLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [result, setResult] = useState<ConceptExplanation | null>(null);
-  const [provider, setProvider] = useState<string>('gemini');
-  const [modelName, setModelName] = useState<string>('gemini-3.5-flash-lite');
+  const [provider, setProvider] = useState<string>('groq');
+  const [modelName, setModelName] = useState<string>('openai/gpt-oss-120b');
   const [isGrounded, setIsGrounded] = useState<boolean>(false);
   const [groundingSources, setGroundingSources] = useState<Array<{ title: string; url: string }>>([]);
   const [error, setError] = useState<string | null>(null);
@@ -170,8 +170,8 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
       clearInterval(stepInterval);
       if (response && response.concept) {
         setResult(response.concept);
-        setProvider(response.provider || 'gemini');
-        setModelName(response.model || 'gemini-3.5-flash-lite');
+        setProvider(response.provider || 'groq');
+        setModelName(response.model || 'openai/gpt-oss-120b');
         setIsGrounded(Boolean(response.grounded));
         setGroundingSources(response.groundingSources || response.concept.groundingSources || []);
         void recordAIChatEntry({
@@ -187,7 +187,7 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
       }
     } catch (err: any) {
       clearInterval(stepInterval);
-      setError(err?.message || 'Error communicating with Gemini AI service. Please try again.');
+      setError(err?.message || 'Error communicating with ConceptAI service. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -470,9 +470,9 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                 <span>Powered by</span>
                 <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-white shadow-xs text-[11px] font-black text-blue-600">
-                  G
+                  ⚡
                 </span>
-                <span className="font-bold text-slate-800">Google Gemini 3.5 Flash Lite</span>
+                <span className="font-bold text-slate-800">Groq AI • ConceptAI Engine</span>
               </div>
             </div>
           </form>
@@ -523,7 +523,7 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
           </div>
           <div>
             <h3 className="text-base font-bold text-white">
-              {loadingStep === 1 && 'Consulting Gemini 3.5 Flash Reasoning Engine...'}
+              {loadingStep === 1 && 'Consulting ConceptAI Reasoning Engine...'}
               {loadingStep === 2 && 'Deconstructing physical invariants & equations...'}
               {loadingStep >= 3 && 'Synthesizing interactive diagrams & verified resources...'}
             </h3>
@@ -570,7 +570,7 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
                 </span>
                 <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>Google Gemini 3.5 Flash</span>
+                  <span>{provider === 'groq' ? 'Groq Reasoning Engine' : 'ConceptAI Engine'}</span>
                   {modelName && (
                     <span className="text-[10px] text-emerald-500/80 font-mono">({modelName})</span>
                   )}

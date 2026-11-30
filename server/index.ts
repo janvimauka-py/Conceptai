@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import fs from 'fs';
+import path from 'path';
 import { StoryboardSchema } from '../src/types/storyboard';
 import { AIPuzzleQuestionSchema } from '../src/types/puzzles';
 import { z } from 'zod';
@@ -10,12 +12,72 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
 const GROK_API_KEY = process.env.GROK_API_KEY || '';
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 
 app.use(cors());
 app.use(express.json({ limit: '5mb' }));
 registerUserVaultRoutes(app);
+
+app.get('/api/health', (_req, res) => {
+  res.json({
+    status: 'ok',
+    provider: GROQ_API_KEY ? 'groq' : GROK_API_KEY ? 'grok' : 'local',
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b', 'llama-3.3-70b-versatile'];
+
+async function callGroqCompletion(
+  messages: Array<{ role: 'system' | 'user'; content: string }>,
+  options: { temperature?: number; jsonObject?: boolean } = {}
+): Promise<{ content: string; model: string }> {
+  if (!GROQ_API_KEY || GROQ_API_KEY.includes('your-groq')) {
+    throw new Error('GROQ_API_KEY is not configured in server environment variables.');
+  }
+
+  let lastErr: Error | null = null;
+  for (const model of GROQ_MODELS) {
+    try {
+      const payload: Record<string, any> = {
+        model,
+        messages,
+        temperature: options.temperature ?? 0.3,
+      };
+      if (options.jsonObject) {
+        payload.response_format = { type: 'json_object' };
+      }
+      const gRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${GROQ_API_KEY}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!gRes.ok) {
+        const errText = await gRes.text();
+        console.warn(`[Groq ${model} HTTP ${gRes.status}]:`, errText.substring(0, 160));
+        lastErr = new Error(`Groq ${model} HTTP ${gRes.status}: ${errText}`);
+        continue;
+      }
+
+      const gData = await gRes.json();
+      const content = gData?.choices?.[0]?.message?.content || '';
+      if (!content) {
+        throw new Error(`Empty response from Groq ${model}`);
+      }
+      return { content, model };
+    } catch (err: any) {
+      lastErr = err instanceof Error ? err : new Error(String(err));
+      console.warn(`[Groq ${model} Exception]:`, lastErr.message);
+    }
+  }
+
+  throw lastErr || new Error('Groq inference request failed.');
+}
 
 // List of allowed educational concept keywords / heuristics
 const EDUCATIONAL_PATTERNS = [
@@ -353,7 +415,51 @@ const COMPREHENSIVE_QUESTION_REGISTRY = [
 app.post('/api/generate-quiz', async (req, res) => {
   const { category = 'logical_puzzles', difficulty = 'medium', completedQuestionIds = [], count = 4 } = req.body;
 
-  // Try Grok API if key is available
+  if (GROQ_API_KEY && !GROQ_API_KEY.includes('your-groq')) {
+    try {
+      const systemPrompt = `You are the lead educational logic puzzle designer for ConceptAI.
+Generate a brand new, highly engaging multiple-choice reasoning quiz.
+Category: "${category}"
+Difficulty: "${difficulty}"
+Question Count: ${count}
+Exclude previous questions with IDs: ${JSON.stringify(completedQuestionIds.slice(-20))}.
+Do NOT repeat previously asked concepts, numbers, or questions. Provide fresh scenarios and varied numerical values.
+
+Return ONLY a valid JSON array of question objects adhering to this schema:
+[
+  {
+    "id": string (unique ID e.g. "groq_${category}_${Date.now()}_1"),
+    "question": string,
+    "category": "${category}",
+    "difficulty": "${difficulty}",
+    "questionType": "multiple_choice",
+    "options": [string, string, string, string],
+    "correctAnswer": string (must match exactly one of the options),
+    "explanation": string,
+    "hints": [string],
+    "expectedReasoning": string
+  }
+]
+Output strictly raw JSON without markdown formatting.`;
+
+      const { content } = await callGroqCompletion(
+        [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: `Generate ${count} original ${category} questions.` },
+        ],
+        { temperature: 0.5 }
+      );
+      const parsed = sanitizeAndParseJson(content);
+      if (Array.isArray(parsed)) {
+        const validated = z.array(AIPuzzleQuestionSchema).parse(parsed);
+        return res.json(validated);
+      }
+    } catch (err) {
+      console.warn('Groq quiz API notice, using verified question generator:', err);
+    }
+  }
+
+  // Try xAI Grok API if key is available
   if (GROK_API_KEY && (GROK_API_KEY.startsWith('xai-') || GROK_API_KEY.startsWith('grok_'))) {
     try {
       const systemPrompt = `You are the lead educational logic puzzle designer for ConceptAI.
@@ -427,6 +533,32 @@ app.post('/api/generate-storyboard', async (req, res) => {
     return res.status(400).json({ error: 'Question is required' });
   }
 
+  if (GROQ_API_KEY && !GROQ_API_KEY.includes('your-groq')) {
+    try {
+      const systemPrompt = `You are the lead educational visual architect for ConceptAI.
+Generate a structured 3D educational storyboard for the topic: "${question}".
+Requirements:
+- Visual Style: ${visualStyle}
+- Explanation Level: ${explanationLevel}
+- Return ONLY valid JSON adhering to StoryboardSchema.`;
+
+      const { content } = await callGroqCompletion(
+        [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: question },
+        ],
+        { temperature: 0.3, jsonObject: true }
+      );
+      const parsed = sanitizeAndParseJson(content);
+      if (parsed) {
+        const validated = StoryboardSchema.parse(parsed);
+        return res.json(validated);
+      }
+    } catch (err) {
+      console.warn('Groq storyboard API notice, using curated fallback:', err);
+    }
+  }
+
   if (GROK_API_KEY && (GROK_API_KEY.startsWith('xai-') || GROK_API_KEY.startsWith('grok_'))) {
     try {
       const systemPrompt = `You are the lead educational visual architect for ConceptAI.
@@ -479,6 +611,32 @@ app.post('/api/generate-question', async (req, res) => {
 // POST: Digital Twin AI Assistant Endpoint
 app.post('/api/twin-assistant', async (req, res) => {
   const { environment, query, currentState, selectedObject } = req.body;
+
+  if (GROQ_API_KEY && !GROQ_API_KEY.includes('your-groq')) {
+    try {
+      const systemPrompt = `You are the Lead Digital Twin Systems Architect for ConceptAI.
+You are monitoring a real-time engineering simulation of: "${environment}".
+Current Simulation State: ${JSON.stringify(currentState)}
+Inspected Component: ${selectedObject ? JSON.stringify(selectedObject) : 'None'}
+
+Your role:
+1. Explain technical concepts in beginner-friendly, rigorous engineering language.
+2. Directly reference the actual simulation variables (e.g. temperatures, power kW, congestion %, PUE, defect rates).
+3. If an anomaly, warning, or failure exists, explain the physical/logical root cause and suggest practical mitigations.
+4. Keep explanations concise, practical, and highly engaging.`;
+
+      const { content } = await callGroqCompletion(
+        [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: String(query || 'Summarize current simulation state') },
+        ],
+        { temperature: 0.4 }
+      );
+      if (content) return res.json({ reply: content, provider: 'groq' });
+    } catch (err) {
+      console.warn('Groq Twin Assistant notice, using local engine:', err);
+    }
+  }
 
   if (GROK_API_KEY && (GROK_API_KEY.startsWith('xai-') || GROK_API_KEY.startsWith('grok_'))) {
     try {
@@ -684,7 +842,7 @@ app.get('/api/nasa-events', async (_req, res) => {
 });
 
 // ----------------------------------------------------------------------------
-// POST: Gemini-Powered Concept Exploration Endpoint
+// POST: ConceptAI Reasoning & Concept Exploration Endpoint (Groq Powered)
 // ----------------------------------------------------------------------------
 function sanitizeAndParseJson(raw: string): any {
   if (!raw) return null;
@@ -1232,7 +1390,7 @@ function getCuratedConceptResponse(topic: string) {
   };
 }
 
-app.post('/api/gemini-concept', async (req, res) => {
+async function handleConceptExplore(req: express.Request, res: express.Response) {
   const { topic, difficultyLevel = 'intermediate' } = req.body;
   if (!topic || typeof topic !== 'string' || topic.trim().length < 2) {
     return res.status(400).json({ error: 'Please enter a valid concept or topic to explore.' });
@@ -1241,10 +1399,15 @@ app.post('/api/gemini-concept', async (req, res) => {
   const trimmedTopic = topic.trim();
   const validLevel = ['beginner', 'intermediate', 'advanced'].includes(difficultyLevel) ? difficultyLevel : 'intermediate';
 
-  if (!GEMINI_API_KEY || GEMINI_API_KEY.includes('your-gemini')) {
-    console.error('[Gemini Configuration Notice]: GEMINI_API_KEY is missing or placeholder in .env');
+  const hasGroqKey = Boolean(GROQ_API_KEY && !GROQ_API_KEY.includes('your-groq'));
+  const hasGrokKey = Boolean(
+    GROK_API_KEY && (GROK_API_KEY.startsWith('xai-') || GROK_API_KEY.startsWith('grok_'))
+  );
+
+  if (!hasGroqKey && !hasGrokKey) {
+    console.error('[ConceptAI Notice]: GROQ_API_KEY is missing or placeholder in server environment');
     return res.status(503).json({
-      error: 'Gemini API key is not configured. Please verify GEMINI_API_KEY in the server .env file.',
+      error: 'AI API key is not configured. Please verify GROQ_API_KEY in the server environment variables.',
       provider: 'error',
     });
   }
@@ -1321,67 +1484,39 @@ Return ONLY valid JSON adhering strictly to this schema:
   ]
 }`;
 
-  const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash'];
   let lastError: any = null;
 
-  for (const model of models) {
+  if (hasGroqKey) {
     try {
-      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
-        GEMINI_API_KEY
-      )}`;
-
-      const gRes = await fetch(geminiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: systemPrompt }] }],
-          generationConfig: { temperature: 0.3, responseMimeType: 'application/json' },
-        }),
-      });
-
-      if (!gRes.ok) {
-        const errText = await gRes.text();
-        console.warn(`[Gemini ${model} HTTP ${gRes.status}]:`, errText.substring(0, 160));
-        lastError = new Error(`Gemini ${model} HTTP ${gRes.status}: ${errText}`);
-        continue;
-      }
-
-      const gData = await gRes.json();
-      const rawText = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const parsedJson = sanitizeAndParseJson(rawText);
+      const { content, model } = await callGroqCompletion(
+        [
+          {
+            role: 'system',
+            content: 'You respond exclusively with valid JSON matching the requested schema. No markdown fences.',
+          },
+          { role: 'user', content: systemPrompt },
+        ],
+        { temperature: 0.3, jsonObject: true }
+      );
+      const parsedJson = sanitizeAndParseJson(content);
       if (!parsedJson) {
         throw new Error(`Failed to parse structured JSON from ${model}`);
       }
-
       const validated = ConceptResponseSchema.parse(parsedJson);
-
-      // Extract search grounding metadata if present
-      const metadata = gData?.candidates?.[0]?.groundingMetadata;
-      if (metadata && Array.isArray(metadata.groundingChunks)) {
-        validated.groundingSources = metadata.groundingChunks
-          .filter((c: any) => c?.web?.uri)
-          .map((c: any) => ({
-            title: c.web.title || c.web.uri,
-            url: c.web.uri,
-          }));
-      }
-
-      console.log(`[Gemini Engine Active]: Successfully generated concept for "${trimmedTopic}" using ${model}`);
+      console.log(`[Groq Engine Active]: Successfully generated concept for "${trimmedTopic}" using ${model}`);
       return res.json({
         concept: validated,
-        provider: 'gemini',
+        provider: 'groq',
         model,
-        grounded: Boolean(validated.groundingSources && validated.groundingSources.length > 0),
-        groundingSources: validated.groundingSources,
+        grounded: false,
       });
     } catch (err: any) {
-      console.warn(`[Gemini ${model} Exception]:`, err.message);
       lastError = err;
     }
   }
 
-  // If Gemini failed, try Grok as secondary AI provider if configured
-  if (GROK_API_KEY && (GROK_API_KEY.startsWith('xai-') || GROK_API_KEY.startsWith('grok_'))) {
+  // Optional secondary xAI Grok fallback if configured
+  if (hasGrokKey) {
     try {
       const xRes = await fetch('https://api.x.ai/v1/chat/completions', {
         method: 'POST',
@@ -1402,25 +1537,28 @@ Return ONLY valid JSON adhering strictly to this schema:
         const parsedJson = sanitizeAndParseJson(rawText);
         if (parsedJson) {
           const validated = ConceptResponseSchema.parse(parsedJson);
-          return res.json({ concept: validated, provider: 'grok' });
+          return res.json({ concept: validated, provider: 'grok', model: 'grok-beta' });
         }
       }
     } catch (err: any) {
       console.warn('[Grok Fallback Exception]:', err.message);
+      lastError = err;
     }
   }
 
-  // No silent fake answers: Log full error and return clear 502 error
   console.error('[ConceptAI Generation Failure]: All AI providers failed.', lastError);
   return res.status(502).json({
     error: `Unable to generate explanation: ${lastError?.message || 'Remote AI service error'}. Please try again.`,
     provider: 'error',
     details: lastError?.message || 'Unknown error',
   });
-});
+}
+
+app.post('/api/concept-explore', handleConceptExplore);
+app.post('/api/gemini-concept', handleConceptExplore);
 
 // ----------------------------------------------------------------------------
-// POST: Structured AI Engineering Analysis (Gemini / Grok Backend Proxy)
+// POST: Structured AI Engineering Analysis (Groq / Grok Backend Proxy)
 // ----------------------------------------------------------------------------
 const EngineeringAIResponseSchema = z.object({
   observedInformation: z.string(),
@@ -1456,33 +1594,25 @@ Return ONLY valid JSON adhering exactly to these 7 string fields:
   "limitations": "explicit model simplifications and remaining risks"
 }`;
 
-  if (GEMINI_API_KEY && !GEMINI_API_KEY.includes('your-gemini')) {
-    const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
-    for (const model of models) {
-      try {
-        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
-          GEMINI_API_KEY
-        )}`;
-        const gRes = await fetch(geminiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.2, responseMimeType: 'application/json' },
-          }),
-        });
-        if (gRes.ok) {
-          const gData = await gRes.json();
-          const rawText = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-          const parsedJson = sanitizeAndParseJson(rawText);
-          if (parsedJson) {
-            const parsed = EngineeringAIResponseSchema.parse(parsedJson);
-            return res.json({ analysis: parsed, provider: 'gemini', model });
-          }
-        }
-      } catch (err: any) {
-        console.warn(`[Gemini Engineering ${model} failed]:`, err.message);
+  if (GROQ_API_KEY && !GROQ_API_KEY.includes('your-groq')) {
+    try {
+      const { content, model } = await callGroqCompletion(
+        [
+          {
+            role: 'system',
+            content: 'Respond strictly with valid JSON matching the requested 7 string fields.',
+          },
+          { role: 'user', content: prompt },
+        ],
+        { temperature: 0.2, jsonObject: true }
+      );
+      const parsedJson = sanitizeAndParseJson(content);
+      if (parsedJson) {
+        const parsed = EngineeringAIResponseSchema.parse(parsedJson);
+        return res.json({ analysis: parsed, provider: 'groq', model });
       }
+    } catch (err: any) {
+      console.warn('[Groq Engineering analysis failed]:', err.message);
     }
   }
 
@@ -1516,9 +1646,18 @@ Return ONLY valid JSON adhering exactly to these 7 string fields:
 
   return res.status(503).json({
     error:
-      'Live AI Engineering Analysis is currently unconfigured or remote API key was rejected. Add a valid server-side GEMINI_API_KEY in .env and restart the backend server. Deterministic simulation calculations above remain fully active.',
+      'Live AI Engineering Analysis is currently unconfigured or remote API key was rejected. Add a valid server-side GROQ_API_KEY in environment variables and restart the server. Deterministic simulation calculations above remain fully active.',
   });
 });
+
+// Serve production Vite build (dist/) when hosted as a full-stack service (e.g. Render)
+const distDir = path.join(process.cwd(), 'dist');
+if (fs.existsSync(path.join(distDir, 'index.html'))) {
+  app.use(express.static(distDir));
+  app.get(/^(?!\/api).*/, (_req, res) => {
+    res.sendFile(path.join(distDir, 'index.html'));
+  });
+}
 
 app.listen(PORT, () => {
   console.log(`ConceptAI Backend API running on port ${PORT}`);

@@ -147,7 +147,7 @@ export const EngineeringAnalysisPanel: React.FC<EngineeringAnalysisPanelProps> =
       if (!res.ok) {
         throw new Error(
           data.error ||
-            'Live AI analysis unavailable. Check server-side GEMINI_API_KEY configuration.'
+            'Live AI analysis unavailable. Check server-side GROQ_API_KEY configuration.'
         );
       }
       setAiResult(data.analysis);

@@ -102,7 +102,7 @@ export const MathUniverse: React.FC<MathUniverseProps> = ({ onAskAI }) => {
                 className="w-full py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 font-semibold text-xs text-white transition-colors flex items-center justify-center gap-2 shadow"
               >
                 <Sparkles className="w-4 h-4" />
-                Explore "{selectedBranch.name}" with Gemini AI Tutor
+                Explore "{selectedBranch.name}" with ConceptAI Tutor
               </button>
             </div>
           )}
