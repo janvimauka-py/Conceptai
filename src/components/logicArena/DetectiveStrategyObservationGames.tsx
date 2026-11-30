@@ -38,6 +38,7 @@ import {
 import { HumanCharacterSystem } from '../digitalTwin/engine/HumanCharacterSystem';
 import { HumanCharacterSpec } from '../../types/digitalTwin';
 import { Arena3DViewport } from './Arena3DViewport';
+import { MysteryDetectiveArena } from './MysteryDetectiveArena';
 import { AILogicCoachPanel } from './AILogicCoachPanel';
 
 export type Group2GameId =
@@ -464,7 +465,19 @@ const CriticalThinkingWorld: React.FC<{
   );
 };
 
-export const DetectiveStrategyObservationGames: React.FC<Props> = ({
+export const DetectiveStrategyObservationGames: React.FC<Props> = (props) => {
+  if (props.gameId === 'mystery_detective') {
+    return (
+      <MysteryDetectiveArena
+        difficulty={props.difficulty}
+        onAttemptComplete={props.onAttemptComplete}
+      />
+    );
+  }
+  return <OtherGroup2Games {...props} />;
+};
+
+const OtherGroup2Games: React.FC<Props> = ({
   gameId,
   difficulty,
   onAttemptComplete,
