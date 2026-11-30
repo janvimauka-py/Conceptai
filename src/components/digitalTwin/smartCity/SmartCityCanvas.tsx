@@ -174,10 +174,110 @@ export const SmartCityCanvas: React.FC<SmartCityCanvasProps> = ({
           <CityTransportNetwork state={state} onSelectObject={onSelectObject} />
           <CityArchitectureAndGrid state={state} onSelectObject={onSelectObject} />
 
-          {/* Public School & Environmental Monitoring Station */}
+          {/* Public School, Metro Station, Smart Parking, Waste Facility & Monitoring Sensors */}
           <group position={[-20.5, 0, -18.5]}>
             <Text position={[0, 7.3, 0]} fontSize={0.42} color="#FFFFFF" anchorX="center">
               MUNICIPAL SCHOOL
+            </Text>
+          </group>
+
+          {/* Metro Transit Hub */}
+          <group
+            position={[-12.5, 0, 12.6]}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectObject({
+                id: 'metro_transit_hub',
+                name: 'Central Metro Rail & EV Shuttle Hub',
+                category: 'Public Transportation',
+                position: [-12.5, 1.5, 12.6],
+                status: state.publicTransitFleetActive < 45 ? 'alert' : 'operational',
+                description:
+                  'Automated light-rail terminal and inductive electric bus charging bays moving commuters off congested highways.',
+                specifications: {
+                  'Active Fleet': `${state.publicTransitFleetActive}%`,
+                  'Congestion Index': `${state.congestionIndex}/100`,
+                  'Signal Mode': state.trafficSignalState.toUpperCase(),
+                },
+              });
+            }}
+          >
+            <mesh position={[0, 1.1, 0]} castShadow receiveShadow>
+              <boxGeometry args={[6.2, 2.2, 3.2]} />
+              <meshStandardMaterial color="#E2E8F0" roughness={0.3} />
+            </mesh>
+            <mesh position={[0, 2.35, 0]} castShadow>
+              <boxGeometry args={[6.6, 0.35, 3.6]} />
+              <meshStandardMaterial color={state.publicTransitFleetActive < 45 ? '#D85D65' : '#0284C7'} metalness={0.4} roughness={0.25} />
+            </mesh>
+            <Text position={[0, 2.85, 0]} fontSize={0.38} color="#FFFFFF" anchorX="center">
+              METRO STATION
+            </Text>
+          </group>
+
+          {/* Smart Parking & EV Charging Deck */}
+          <group
+            position={[14.5, 0, 12.4]}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectObject({
+                id: 'smart_parking_deck',
+                name: 'Multi-Level Smart Parking & V2G Hub',
+                category: 'Urban Mobility',
+                position: [14.5, 1.4, 12.4],
+                status: state.activeScenario === 'power_outage' ? 'alert' : 'operational',
+                description:
+                  'Automated parking structure with ultrasonic stall occupancy sensors and bi-directional vehicle-to-grid EV chargers.',
+                specifications: {
+                  'Traffic Density': `${state.trafficDensity}%`,
+                  'Solar Array': `${state.solarGenerationKW} kW`,
+                },
+              });
+            }}
+          >
+            <mesh position={[0, 1.2, 0]} castShadow receiveShadow>
+              <boxGeometry args={[5.2, 2.4, 3.4]} />
+              <meshStandardMaterial color="#94A3B8" roughness={0.6} />
+            </mesh>
+            <mesh position={[0, 2.46, 0]}>
+              <boxGeometry args={[4.6, 0.12, 2.8]} />
+              <meshStandardMaterial color="#1E3A8A" metalness={0.5} roughness={0.2} />
+            </mesh>
+            <Text position={[0, 2.9, 0]} fontSize={0.34} color="#FFFFFF" anchorX="center">
+              SMART PARKING
+            </Text>
+          </group>
+
+          {/* Clean Material Recovery & Waste-to-Energy Facility */}
+          <group
+            position={[20.5, 0, -15.5]}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectObject({
+                id: 'waste_management_plant',
+                name: 'Circular Waste Sorting & Biogas Plant',
+                category: 'Urban Sanitation',
+                position: [20.5, 1.5, -15.5],
+                status: state.floodWaterLevelM > 0.8 ? 'warning' : 'operational',
+                description:
+                  'Automated optical-sorting recycling center converting municipal organic waste into compressed biogas and clean grid heat.',
+                specifications: {
+                  'Grid Support': `${Math.round(state.windGenerationKW * 0.45)} kW biogas`,
+                  'Flood Margin': `${Math.max(0, 1.6 - state.floodWaterLevelM).toFixed(2)} m`,
+                },
+              });
+            }}
+          >
+            <mesh position={[0, 1.4, 0]} castShadow>
+              <boxGeometry args={[5.4, 2.8, 4.0]} />
+              <meshStandardMaterial color="#CBD5E1" roughness={0.55} />
+            </mesh>
+            <mesh position={[1.4, 3.4, 0]}>
+              <cylinderGeometry args={[0.38, 0.48, 2.0, 12]} />
+              <meshStandardMaterial color="#475569" metalness={0.5} />
+            </mesh>
+            <Text position={[0, 4.7, 0]} fontSize={0.34} color="#FFFFFF" anchorX="center">
+              WASTE RECOVERY
             </Text>
           </group>
           <group

@@ -277,6 +277,19 @@ export function computeCitySimulation(current: SmartCityState): SmartCityState {
     });
   }
 
+  if (current.activeScenario === 'transit_failure' || current.publicTransitFleetActive < 40) {
+    detectedFailures.push({
+      id: 'fail_public_transit',
+      componentId: 'metro_transit_hub',
+      componentName: 'Metro Rail & Electric Bus Transit Network',
+      severity: current.publicTransitFleetActive < 25 ? 'critical' : 'warning',
+      physicalCause: `Metro traction feeder trip & bus depot dispatch stall dropped active transit fleet to ${current.publicTransitFleetActive}%.`,
+      physicalEffect: 'Commuters shift to private cars, spiking avenue traffic density and signal queue delays.',
+      recommendedSolutionId: 'microgrid_bess',
+      recommendedSolutionTitle: 'Restore Transit Traction Microgrid & Rapid Shuttle Dispatch',
+    });
+  }
+
   // Compute overall SimulationHealth
   const hasCritical = detectedFailures.some((f) => f.severity === 'critical');
   const hasWarning = detectedFailures.some((f) => f.severity === 'warning');
@@ -397,6 +410,20 @@ export const CITY_SCENARIOS = [
       waterReservoirLevel: 16,
       pipelineLeakActive: false,
       activeScenario: 'water_shortage',
+    }),
+  },
+  {
+    id: 'transit_failure',
+    name: 'Public Transit & Metro Signal Failure',
+    description:
+      'Automated metro signaling fault stalls rapid transit trains, pushing commuters onto arterial roads and causing gridlock.',
+    apply: (state: SmartCityState): SmartCityState => ({
+      ...state,
+      weather: 'sunny',
+      publicTransitFleetActive: 22,
+      trafficDensity: 88,
+      trafficSignalState: 'yellow',
+      activeScenario: 'transit_failure',
     }),
   },
 ];

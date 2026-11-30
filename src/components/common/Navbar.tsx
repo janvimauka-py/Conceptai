@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  Home,
-  Search,
+  Brain,
   Box,
   BarChart3,
   User,
@@ -11,26 +10,19 @@ import {
   Atom,
   Sparkles,
   CheckCircle2,
-  Brain,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useProgress } from '../../context/ProgressContext';
 
-export type NavTab = 'home' | 'logic_arena' | 'digital_twin_lab' | 'progress' | 'profile';
+export type NavTab = 'logic_arena' | 'digital_twin_lab' | 'progress' | 'profile';
 
 interface NavbarProps {
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
-  onSearchClick: () => void;
   onOpenAuth: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({
-  activeTab,
-  onSelectTab,
-  onSearchClick,
-  onOpenAuth,
-}) => {
+export const Navbar: React.FC<NavbarProps> = ({ activeTab, onSelectTab, onOpenAuth }) => {
   const { user, isGuest } = useAuth();
   const { analytics } = useProgress();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -51,30 +43,21 @@ export const Navbar: React.FC<NavbarProps> = ({
   const displayName = user ? (isGuest ? 'Guest' : user.displayName) : 'Janvi';
   const avatarInitial = displayName.charAt(0).toUpperCase() || 'J';
 
+  // Exact Final Navigation Order: 1. Logic Arena, 2. 3D Labs, 3. Progress, 4. Profile
   const navItems: Array<{
-    id: string;
+    id: NavTab;
     label: string;
     icon: React.ReactNode;
     isActive: boolean;
     onClick: () => void;
   }> = [
     {
-      id: 'home',
-      label: 'Home',
-      icon: <Home className="w-4 h-4" />,
-      isActive: activeTab === 'home',
+      id: 'logic_arena',
+      label: 'Logic Arena',
+      icon: <Brain className="w-4 h-4" />,
+      isActive: activeTab === 'logic_arena',
       onClick: () => {
-        onSelectTab('home');
-        setMobileMenuOpen(false);
-      },
-    },
-    {
-      id: 'search',
-      label: 'Search',
-      icon: <Search className="w-4 h-4" />,
-      isActive: false,
-      onClick: () => {
-        onSearchClick();
+        onSelectTab('logic_arena');
         setMobileMenuOpen(false);
       },
     },
@@ -113,17 +96,26 @@ export const Navbar: React.FC<NavbarProps> = ({
   const notifications = [
     {
       id: '1',
-      title: '12 Digital Twins Ready',
-      desc: 'Explore Space, Disaster, Bridge, Earth & Ozone, Water, and 7 more interactive 3D worlds.',
+      title: '17 Logic Arena Worlds Live',
+      desc: 'Test your reasoning across 12 upgraded puzzles + 5 new 3D missions with AI Logic Coach.',
+      action: () => {
+        onSelectTab('logic_arena');
+        setNotifOpen(false);
+      },
+    },
+    {
+      id: '2',
+      title: '14 Digital Twin Worlds Ready',
+      desc: 'Explore all 12 core infrastructure twins plus new Smart City & Hospital 3D Twins.',
       action: () => {
         onSelectTab('digital_twin_lab');
         setNotifOpen(false);
       },
     },
     {
-      id: '2',
-      title: `Learning Streak: ${analytics.currentStreak} Day${analytics.currentStreak === 1 ? '' : 's'}`,
-      desc: 'Visit Progress or Logic Arena to continue your interactive streak.',
+      id: '3',
+      title: `Streak: ${analytics.currentStreak} Day${analytics.currentStreak === 1 ? '' : 's'}`,
+      desc: `Solved ${analytics.totalCorrect} challenges at ${analytics.accuracyPercentage}% accuracy.`,
       action: () => {
         onSelectTab('progress');
         setNotifOpen(false);
@@ -134,36 +126,37 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header className="sticky top-0 z-40 w-full px-3 sm:px-6 pt-3 pb-1">
       <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3">
-        {/* Brand Logo */}
+        {/* ConceptAI Brand Logo */}
         <div
-          onClick={() => onSelectTab('home')}
+          onClick={() => onSelectTab('logic_arena')}
           className="flex items-center space-x-2.5 cursor-pointer select-none group shrink-0"
         >
           <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#3B82F6] via-[#6366F1] to-[#22D3EE] flex items-center justify-center text-white shadow-md shadow-indigo-500/25 group-hover:scale-105 transition-transform">
             <Atom className="w-6 h-6" />
           </div>
           <div className="leading-tight">
-            <div className="flex items-center space-x-1">
-              <span className="font-extrabold text-lg tracking-tight text-slate-900">
-                Concept<span className="text-[#3B6AF6]">AI</span>
-              </span>
-            </div>
+            <span className="font-extrabold text-lg tracking-tight text-slate-900">
+              Concept<span className="text-[#3B6AF6]">AI</span>
+            </span>
             <p className="hidden sm:block text-[10px] text-slate-500 font-semibold tracking-wide">
               Learn • Explore • Innovate
             </p>
           </div>
         </div>
 
-        {/* Center Floating Glass Navigation Pill */}
-        <nav className="hidden md:flex items-center space-x-1 bg-white/90 backdrop-blur-md p-1.5 rounded-full border border-white shadow-[0_6px_24px_-4px_rgba(59,91,219,0.12)]">
+        {/* Center Floating Glass Pill Navigation (Equal Spacing, Blue-Violet Gradients) */}
+        <nav
+          aria-label="Primary Navigation"
+          className="hidden md:grid grid-cols-4 items-center gap-1.5 bg-white/90 backdrop-blur-md p-1.5 rounded-full border border-white shadow-[0_8px_28px_-4px_rgba(59,91,219,0.14)]"
+        >
           {navItems.map((item) => (
             <button
               key={item.id}
               onClick={item.onClick}
-              className={`flex items-center space-x-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all ${
+              className={`flex items-center justify-center space-x-2 px-5 py-2 rounded-full text-xs font-extrabold transition-all duration-200 ${
                 item.isActive
-                  ? 'bg-gradient-to-r from-[#2563EB] to-[#3B82F6] text-white shadow-md shadow-blue-500/25'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
+                  ? 'bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#7C3AED] text-white shadow-md shadow-indigo-500/25 scale-[1.02]'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-indigo-50/70'
               }`}
             >
               {item.icon}
@@ -172,22 +165,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           ))}
         </nav>
 
-        {/* Right Actions: Logic Arena quick pill (compact), Notification Bell, Avatar */}
+        {/* Right Actions: Notification Bell & User Avatar */}
         <div className="flex items-center space-x-2.5 shrink-0">
-          <button
-            onClick={() => onSelectTab('logic_arena')}
-            title="Open 3D Logic & Reasoning Arena"
-            className={`hidden xl:inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
-              activeTab === 'logic_arena'
-                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                : 'bg-white/85 hover:bg-white text-slate-700 border-white shadow-sm'
-            }`}
-          >
-            <Brain className="w-3.5 h-3.5 text-indigo-500" />
-            <span className={activeTab === 'logic_arena' ? 'text-white' : ''}>Logic Arena</span>
-          </button>
-
-          {/* Notification Bell */}
           <div className="relative" ref={notifRef}>
             <button
               onClick={() => {
@@ -210,10 +189,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-100">
                   <span className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-                    Platform Notifications
+                    Platform Updates
                   </span>
                   <span className="text-[10px] font-semibold text-emerald-600 flex items-center gap-0.5">
-                    <CheckCircle2 className="w-3 h-3" /> All synced
+                    <CheckCircle2 className="w-3 h-3" /> Active
                   </span>
                 </div>
                 {notifications.map((n) => (
@@ -230,11 +209,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </div>
 
-          {/* User Avatar */}
           <button
             onClick={() => (user ? onSelectTab('profile') : onOpenAuth())}
             title={user ? `${displayName} — Open Profile` : 'Sign In / Profile'}
-            className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#2563EB] to-[#6366F1] text-white font-extrabold text-sm shadow-md shadow-blue-500/25 flex items-center justify-center hover:scale-105 transition-transform border-2 border-white overflow-hidden"
+            className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#2563EB] to-[#7C3AED] text-white font-extrabold text-sm shadow-md shadow-indigo-500/25 flex items-center justify-center hover:scale-105 transition-transform border-2 border-white overflow-hidden"
           >
             {user?.avatarUrl ? (
               <img src={user.avatarUrl} alt={displayName} className="w-full h-full object-cover" />
@@ -243,7 +221,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </button>
 
-          {/* Mobile Hamburger */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle Menu"
@@ -263,7 +240,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={item.onClick}
               className={`w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-left transition-all ${
                 item.isActive
-                  ? 'bg-gradient-to-r from-[#2563EB] to-[#3B82F6] text-white shadow-sm'
+                  ? 'bg-gradient-to-r from-[#2563EB] to-[#7C3AED] text-white shadow-sm'
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
@@ -271,20 +248,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span>{item.label}</span>
             </button>
           ))}
-          <button
-            onClick={() => {
-              onSelectTab('logic_arena');
-              setMobileMenuOpen(false);
-            }}
-            className={`w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-left transition-all ${
-              activeTab === 'logic_arena'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            <Brain className="w-4 h-4" />
-            <span>Logic Arena</span>
-          </button>
         </div>
       )}
     </header>

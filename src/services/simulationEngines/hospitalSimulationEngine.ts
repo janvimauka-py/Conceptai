@@ -22,7 +22,11 @@ export type HospitalEventId =
   | 'hvac_failure'
   | 'water_failure'
   | 'fire_evacuation'
-  | 'equipment_fault';
+  | 'equipment_fault'
+  | 'icu_emergency'
+  | 'oxygen_interruption'
+  | 'ambulance_surge'
+  | 'bed_shortage';
 
 export interface HospitalSimulationState {
   eventId: HospitalEventId;
@@ -121,6 +125,42 @@ export const HOSPITAL_EVENTS: EngineeringEventOption[] = [
     provenance: 'HYPOTHETICAL',
     initialParameters: { eventId: 'equipment_fault' },
   },
+  {
+    id: 'icu_emergency',
+    title: 'Hospital Simulation 6: Critical ICU Tachycardia & Load Surge',
+    category: 'Critical Care Operations',
+    shortDescription:
+      'Simulated multi-organ ICU stabilization surge spikes critical ventilator/infusion pump demand and triggers immediate clinical team bedside triage.',
+    provenance: 'HYPOTHETICAL',
+    initialParameters: { eventId: 'icu_emergency' },
+  },
+  {
+    id: 'oxygen_interruption',
+    title: 'Hospital Simulation 7: Cryogenic Medical Oxygen Line Drop',
+    category: 'Medical Gas Supply',
+    shortDescription:
+      'Primary liquid O2 cryo-vaporizer pressure drops, requiring instant manifold switchover to high-pressure reserve cylinders.',
+    provenance: 'HYPOTHETICAL',
+    initialParameters: { eventId: 'oxygen_interruption' },
+  },
+  {
+    id: 'ambulance_surge',
+    title: 'Hospital Simulation 8: Mass Trauma & Emergency Ambulance Surge',
+    category: 'Emergency Intake',
+    shortDescription:
+      'Multiple critical ambulances arrive simultaneously at Emergency Bay, saturating imaging triage and bed allocation.',
+    provenance: 'HYPOTHETICAL',
+    initialParameters: { eventId: 'ambulance_surge' },
+  },
+  {
+    id: 'bed_shortage',
+    title: 'Hospital Simulation 9: ICU Bed Saturation & Step-Down Overflow',
+    category: 'Bed Capacity Planning',
+    shortDescription:
+      '100% ICU occupancy triggers step-down ward telemetry expansion and dynamic portable ventilator staging.',
+    provenance: 'HYPOTHETICAL',
+    initialParameters: { eventId: 'bed_shortage' },
+  },
 ];
 
 export const HOSPITAL_SOLUTIONS: EngineeringSolutionSpec[] = [
@@ -183,6 +223,16 @@ export const HOSPITAL_SOLUTIONS: EngineeringSolutionSpec[] = [
     whatChangesIn3D:
       'Illuminates green exit route strips and assembly area markers; accelerates safe staff-assisted evacuation.',
     limitations: 'Moving non-ambulatory ICU patients still requires trained multi-staff vertical/horizontal staging.',
+  },
+  {
+    id: 'oxygen_manifold_redundancy',
+    title: 'Automatic Dual-Bank Oxygen Manifold & Surge Beds',
+    category: 'Medical Gas & Surge Capacity',
+    description:
+      'Installs automatic changeover cryogenic-to-cylinder O2 manifolds and rapidly convertible telemetry surge bays.',
+    whatChangesIn3D:
+      'O2 Cryo Plant manifold switches to green reserve supply and step-down telemetry bays power up.',
+    limitations: 'Requires scheduled cylinder replenishment during multi-day surge events.',
   },
 ];
 
@@ -642,6 +692,14 @@ export function buildHospitalEngineeringReport(
         ? 'Simulated electrical smoke fault in East Diagnostic Corridor triggers fire alarm & corridor strobes.'
         : state.eventId === 'equipment_fault'
         ? 'Diagnostic MRI power-conditioning isolator fault requires load isolation.'
+        : state.eventId === 'icu_emergency'
+        ? 'Sudden ICU critical care load surge increases bedside ventilator, infusion pump, and defibrillator power draw.'
+        : state.eventId === 'oxygen_interruption'
+        ? 'Cryogenic O2 evaporator icing drops manifold line pressure toward 32 PSI alarm threshold.'
+        : state.eventId === 'ambulance_surge'
+        ? 'Coordinated trauma intake brings surge ambulances to Emergency Bay requiring rapid CT/X-Ray and ICU triage.'
+        : state.eventId === 'bed_shortage'
+        ? 'Full ICU occupancy exceeds staffed critical beds, requiring telemetry conversion of Step-Down Ward.'
         : 'All utility, critical backup, HVAC, and hydraulic circuits operating normally.',
     affectedInfrastructure: [
       state.electrical.nonEssentialLoadPowered

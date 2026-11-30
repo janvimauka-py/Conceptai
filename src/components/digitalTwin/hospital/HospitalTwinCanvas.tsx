@@ -21,7 +21,7 @@ import {
 import { UndergroundNetworkLayer } from '../engine/UndergroundNetworkLayer';
 import { WebGLErrorBoundary } from '../engine/WebGLErrorBoundary';
 import { getCityTextures } from '../../../utils/cityProceduralTextures';
-import { Camera } from 'lucide-react';
+import { Camera, Maximize2, Minimize2 } from 'lucide-react';
 
 export type HospitalCameraPresetId = 'icu_room' | 'cutaway_both' | 'floor1_utility' | 'floor2_all';
 
@@ -698,6 +698,28 @@ export const HospitalTwinCanvas: React.FC<HospitalTwinCanvasProps> = ({
     customPreset: null,
   });
   const [debugSummary, setDebugSummary] = useState<HumanDebugSummary | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement && containerRef.current) {
+        await containerRef.current.requestFullscreen();
+      } else if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Fullscreen denied or unsupported
+    }
+  };
 
   const activePreset: HospitalCameraPresetId =
     floorOverrideTick.floor === selectedFloor && floorOverrideTick.customPreset
@@ -750,9 +772,14 @@ export const HospitalTwinCanvas: React.FC<HospitalTwinCanvasProps> = ({
 
   return (
     <div
+      ref={containerRef}
       className={`relative w-full ${
-        compactMode ? 'h-full' : 'h-[560px] md:h-[680px] lg:h-[720px]'
-      } rounded-card-lg overflow-hidden bg-[#1E2433] border border-slate-300 shadow-soft select-none`}
+        isFullscreen
+          ? 'h-screen rounded-none'
+          : compactMode
+          ? 'h-full rounded-card-lg'
+          : 'h-[560px] md:h-[680px] lg:h-[720px] rounded-card-lg'
+      } overflow-hidden bg-[#1E2433] border border-slate-300 shadow-soft select-none`}
     >
       <WebGLErrorBoundary environmentName="Hospital & ICU Twin">
         <Canvas
@@ -816,11 +843,45 @@ export const HospitalTwinCanvas: React.FC<HospitalTwinCanvasProps> = ({
             </mesh>
           </group>
 
-          {/* Exterior Medical Oxygen Cryo Tank & Utility Cistern */}
-          <group position={[12.5, 0, -3]}>
+          {/* Exterior Medical Oxygen Cryo Tank, Water Cistern & Diagnostic/Blood Bank/Pharmacy Pavilion */}
+          <group
+            position={[12.5, 0, -3]}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectObject({
+                id: 'hosp_o2_plant',
+                name: 'Cryogenic Medical Oxygen Storage & Manifold Plant',
+                category: 'Medical Gas Infrastructure',
+                position: [12.5, 2.5, -3],
+                status:
+                  state.eventId === 'oxygen_interruption' &&
+                  !state.appliedSolutions.includes('oxygen_manifold_redundancy')
+                    ? 'alert'
+                    : 'operational',
+                description:
+                  'Vacuum-insulated liquid oxygen tank with ambient vaporizers and dual-bank pressure regulators feeding ICU ventilators and operating rooms.',
+                specifications: {
+                  'Manifold PSI':
+                    state.eventId === 'oxygen_interruption' &&
+                    !state.appliedSolutions.includes('oxygen_manifold_redundancy')
+                      ? '32 PSI (LOW)'
+                      : '55 PSI (Nominal)',
+                  'Reserve Autonomy': '72 Hours',
+                },
+              });
+            }}
+          >
             <mesh position={[0, 2.2, 0]} castShadow>
               <cylinderGeometry args={[1.1, 1.1, 4.4, 16]} />
-              <meshStandardMaterial color="#F8FAFC" metalness={0.35} />
+              <meshStandardMaterial
+                color={
+                  state.eventId === 'oxygen_interruption' &&
+                  !state.appliedSolutions.includes('oxygen_manifold_redundancy')
+                    ? '#F59E0B'
+                    : '#F8FAFC'
+                }
+                metalness={0.35}
+              />
             </mesh>
             <mesh position={[0, 4.5, 0]}>
               <sphereGeometry args={[1.1, 16, 12]} />
@@ -828,6 +889,39 @@ export const HospitalTwinCanvas: React.FC<HospitalTwinCanvasProps> = ({
             </mesh>
             <Text position={[0, 6.0, 0]} fontSize={0.32} color="#22283A" anchorX="center">
               O2 PLANT
+            </Text>
+          </group>
+
+          {/* Selectable Radiology (MRI/CT/X-Ray/Ultrasound) & Blood Bank / Pharmacy Wing Marker */}
+          <group
+            position={[-12.8, 0, -4.5]}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectObject({
+                id: 'hosp_imaging_pharmacy_wing',
+                name: 'Diagnostic Imaging (MRI/CT/X-Ray/Ultrasound), Blood Bank & Pharmacy',
+                category: 'Clinical Diagnostics & Support',
+                position: [-12.8, 1.6, -4.5],
+                status: state.mriEquipmentFault ? 'alert' : 'operational',
+                description:
+                  'Shielded diagnostic wing housing MRI/CT scanners, digital X-ray, ultrasound bays, temperature-monitored Blood Bank, and 24/7 clinical pharmacy.',
+                specifications: {
+                  'MRI / CT Feeder': state.mriEquipmentFault ? 'ISOLATION FAULT' : 'Balanced 480V',
+                  'Blood Bank Temp': '4.0 °C (Monitored)',
+                },
+              });
+            }}
+          >
+            <mesh position={[0, 1.3, 0]} castShadow>
+              <boxGeometry args={[3.4, 2.6, 4.2]} />
+              <meshStandardMaterial color="#E2E8F0" roughness={0.35} />
+            </mesh>
+            <mesh position={[0, 2.75, 0]}>
+              <boxGeometry args={[3.6, 0.25, 4.4]} />
+              <meshStandardMaterial color={state.mriEquipmentFault ? '#D85D65' : '#0EA5E9'} />
+            </mesh>
+            <Text position={[0, 3.25, 0]} fontSize={0.28} color="#1E293B" anchorX="center">
+              MRI / CT / BLOOD BANK
             </Text>
           </group>
 
@@ -976,6 +1070,13 @@ export const HospitalTwinCanvas: React.FC<HospitalTwinCanvasProps> = ({
               ))}
             </div>
           )}
+          <button
+            onClick={toggleFullscreen}
+            title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+            className="bg-deepNavy/85 backdrop-blur-md p-2 rounded-xl border border-white/15 text-white hover:bg-white/15 transition-colors pointer-events-auto"
+          >
+            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+          </button>
         </div>
       )}
 

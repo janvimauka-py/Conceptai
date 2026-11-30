@@ -1,280 +1,447 @@
-import React, { useState } from 'react';
-import confetti from 'canvas-confetti';
+import React, { useState, useRef } from 'react';
 import {
-  ShoppingBag,
-  Code2,
-  Clock,
-  Boxes,
-  Scale,
   Brain,
   Trophy,
-  Flame,
   Target,
+  Flame,
   Sparkles,
+  Play,
+  Puzzle,
+  Compass,
+  Zap,
+  Search,
+  Swords,
+  Box,
+  Scale,
+  Eye,
+  Code2,
+  Lightbulb,
+  KeyRound,
+  ShieldAlert,
+  Atom,
+  ShieldCheck,
+  Hourglass,
+  Rocket,
+  Clock,
+  ShoppingBag,
+  ArrowLeft,
 } from 'lucide-react';
-import { ShopkeeperProfitLossPuzzle } from '../components/logicArena/puzzles/ShopkeeperProfitLossPuzzle';
-import { ABCCodingPuzzle } from '../components/logicArena/puzzles/ABCCodingPuzzle';
+import { useProgress } from '../context/ProgressContext';
+import {
+  ActiveArenaGameId,
+  ARENA_DIFFICULTIES,
+  ArenaDifficulty,
+  CLASSIC_3D_WORLDS,
+  LOGIC_ARENA_17_GAMES,
+  mapArenaToProgressDifficulty,
+} from '../services/logicArena/logicArenaCatalog';
+import {
+  InteractiveLogic3DGames,
+  Group1GameId,
+} from '../components/logicArena/InteractiveLogic3DGames';
+import {
+  DetectiveStrategyObservationGames,
+  Group2GameId,
+} from '../components/logicArena/DetectiveStrategyObservationGames';
+import {
+  FiveNewArenaGames,
+  Group3NewGameId,
+} from '../components/logicArena/FiveNewArenaGames';
 import { ClockLogicPuzzle } from '../components/logicArena/puzzles/ClockLogicPuzzle';
-import { DiceLogicPuzzle } from '../components/logicArena/puzzles/DiceLogicPuzzle';
-import { MathObjectsPuzzle } from '../components/logicArena/puzzles/MathObjectsPuzzle';
+import { ShopkeeperProfitLossPuzzle } from '../components/logicArena/puzzles/ShopkeeperProfitLossPuzzle';
 import { RealLifeDecisionPuzzle } from '../components/logicArena/puzzles/RealLifeDecisionPuzzle';
 
-type PuzzleUniverseId =
-  | 'shopkeeper'
-  | 'abc_coding'
-  | 'clock_logic'
-  | 'dice_logic'
-  | 'math_objects'
-  | 'real_life_decision';
+const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
+  Puzzle,
+  Compass,
+  Sparkles,
+  Zap,
+  Search,
+  Swords,
+  Box,
+  Scale,
+  Eye,
+  Code2,
+  Lightbulb,
+  KeyRound,
+  ShieldAlert,
+  Atom,
+  ShieldCheck,
+  Hourglass,
+  Rocket,
+};
 
-type Difficulty = 'easy' | 'medium' | 'hard';
+const GROUP1_IDS: Set<string> = new Set([
+  'puzzle_master',
+  'maze_challenge',
+  'pattern_detective',
+  'circuit_breaker',
+  'spatial_intelligence',
+  'math_intelligence',
+]);
 
-interface PuzzleWorldSpec {
-  id: PuzzleUniverseId;
-  title: string;
-  subtitle: string;
-  icon: React.ReactNode;
-  badgeColor: string;
-  accentColor: string;
-}
+const GROUP2_IDS: Set<string> = new Set([
+  'mystery_detective',
+  'strategy_arena',
+  'observation_lab',
+  'code_logic',
+  'critical_thinking',
+  'escape_room',
+]);
 
-const PUZZLE_WORLDS: PuzzleWorldSpec[] = [
-  {
-    id: 'shopkeeper',
-    title: '3D Shopkeeper',
-    subtitle: 'Profit, Loss & Transaction Reasoning',
-    icon: <ShoppingBag className="w-5 h-5" />,
-    badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
-    accentColor: 'from-amber-500 to-orange-600',
-  },
-  {
-    id: 'abc_coding',
-    title: 'ABC Coding Logic',
-    subtitle: 'Pattern Shifts, Ciphers & Matrices',
-    icon: <Code2 className="w-5 h-5" />,
-    badgeColor: 'bg-indigo-100 text-indigo-800 border-indigo-200',
-    accentColor: 'from-indigo-500 to-purple-600',
-  },
-  {
-    id: 'clock_logic',
-    title: '3D Clock Logic',
-    subtitle: 'Hand Angles, Mirrors & Time Elapsed',
-    icon: <Clock className="w-5 h-5" />,
-    badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-    accentColor: 'from-emerald-500 to-teal-600',
-  },
-  {
-    id: 'dice_logic',
-    title: '3D Rotating Dice',
-    subtitle: 'Opposite Faces & Spatial Deduction',
-    icon: <Boxes className="w-5 h-5" />,
-    badgeColor: 'bg-purple-100 text-purple-800 border-purple-200',
-    accentColor: 'from-purple-500 to-pink-600',
-  },
-  {
-    id: 'math_objects',
-    title: 'Interactive Math Lab',
-    subtitle: 'Balance Scales, Ratios & Percentages',
-    icon: <Scale className="w-5 h-5" />,
-    badgeColor: 'bg-sky-100 text-sky-800 border-sky-200',
-    accentColor: 'from-sky-500 to-blue-600',
-  },
-  {
-    id: 'real_life_decision',
-    title: 'Real-Life Decisions',
-    subtitle: 'Emergency Allocations & Smart Routing',
-    icon: <Brain className="w-5 h-5" />,
-    badgeColor: 'bg-rose-100 text-rose-800 border-rose-200',
-    accentColor: 'from-rose-500 to-red-600',
-  },
-];
+const GROUP3_IDS: Set<string> = new Set([
+  'disaster_mission',
+  'quantum_lab',
+  'cyber_heist',
+  'time_traveler',
+  'space_rescue',
+]);
 
 export const LogicArenaPage: React.FC = () => {
-  const [activeWorld, setActiveWorld] = useState<PuzzleUniverseId>('shopkeeper');
-  const [difficulty, setDifficulty] = useState<Difficulty>('medium');
-  const [score, setScore] = useState(320);
-  const [solvedCount, setSolvedCount] = useState(6);
-  const [attemptCount, setAttemptCount] = useState(7);
-  const [streak, setStreak] = useState(5);
+  const { analytics, recordAttempt } = useProgress();
+  const [activeGameId, setActiveGameId] = useState<ActiveArenaGameId>('puzzle_master');
+  const [difficulty, setDifficulty] = useState<ArenaDifficulty>('advanced');
+  const [sessionFilter, setSessionFilter] = useState<'all' | 'new_5' | 'classic_12'>('all');
+  const workspaceRef = useRef<HTMLDivElement>(null);
 
-  const handlePuzzleComplete = (correct: boolean) => {
-    setAttemptCount((a) => a + 1);
-    if (correct) {
-      setScore((s) => s + (difficulty === 'easy' ? 50 : difficulty === 'medium' ? 100 : 180));
-      setSolvedCount((c) => c + 1);
-      setStreak((st) => st + 1);
-
-      // Trigger celebratory confetti animation
-      try {
-        confetti({
-          particleCount: 80,
-          spread: 60,
-          origin: { y: 0.6 },
-          colors: ['#3B82F6', '#10B981', '#F59E0B', '#8B5CF6'],
-        });
-      } catch {
-        // Fallback gracefully if confetti unavailable
-      }
-    } else {
-      setStreak(0);
-    }
+  const handleLaunchGame = (gameId: ActiveArenaGameId) => {
+    setActiveGameId(gameId);
+    setTimeout(() => {
+      workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
   };
 
-  const accuracy = Math.round((solvedCount / Math.max(1, attemptCount)) * 100);
+  const handleAttemptComplete = (
+    correct: boolean,
+    meta?: { hintsUsed?: number; seconds?: number }
+  ) => {
+    const gameMeta =
+      LOGIC_ARENA_17_GAMES.find((g) => g.id === activeGameId) ||
+      CLASSIC_3D_WORLDS.find((c) => c.id === activeGameId);
+
+    const category = gameMeta ? gameMeta.progressCategory : 'logical_puzzles';
+    recordAttempt({
+      puzzleId: `arena_${activeGameId}_${difficulty}_${Date.now()}`,
+      category,
+      difficulty: mapArenaToProgressDifficulty(difficulty),
+      isCorrect: correct,
+      solvingTimeSeconds: meta?.seconds ?? 20,
+      movesCount: 1,
+      hintsUsed: meta?.hintsUsed ?? 0,
+    });
+  };
+
+  const visible17Games =
+    sessionFilter === 'new_5'
+      ? LOGIC_ARENA_17_GAMES.filter((g) => g.isNew)
+      : sessionFilter === 'classic_12'
+      ? LOGIC_ARENA_17_GAMES.filter((g) => !g.isNew)
+      : LOGIC_ARENA_17_GAMES;
+
+  const accuracyPct = Math.round(analytics.accuracyPercentage);
+  const arenaScore = analytics.totalCorrect * 25 + analytics.currentStreak * 15;
 
   return (
-    <div className="space-y-6 pb-16 animate-fade-in">
-      {/* 1. Header Banner & Live Stats HUD */}
-      <div className="bg-white rounded-3xl p-6 md:p-8 shadow-soft border border-slate-200/90 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div>
-          <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold tracking-wide mb-2">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>3D Interactive Puzzle Universe</span>
+    <div className="min-h-screen pb-16 space-y-8 animate-fade-in">
+      {/* 1. LOGIC ARENA HERO BANNER */}
+      <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0F172A] via-[#1E1B4B] to-[#312E81] text-white p-6 md:p-9 shadow-soft-xl border border-indigo-400/25">
+        <div className="absolute -right-24 -top-24 w-72 h-72 rounded-full bg-cyan-500/20 blur-3xl pointer-events-none" />
+        <div className="absolute -left-20 -bottom-24 w-72 h-72 rounded-full bg-violet-500/20 blur-3xl pointer-events-none" />
+
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-3 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-extrabold tracking-wider uppercase text-cyan-300">
+              <Brain className="w-3.5 h-3.5" />
+              <span>17 3D Worlds + 3 Classic Real-World Studios</span>
+            </div>
+
+            <h1 className="text-3xl md:text-5xl font-black tracking-tight bg-gradient-to-r from-white via-sky-100 to-cyan-300 bg-clip-text text-transparent">
+              LOGIC ARENA
+            </h1>
+            <p className="text-base md:text-lg font-extrabold text-sky-200">
+              Think Beyond Limits. Solve the Impossible.
+            </p>
+            <p className="text-xs md:text-sm text-slate-300 leading-relaxed max-w-xl">
+              Enter immersive 3D worlds, challenge your intelligence and solve complex real-world problems with live Gemini AI coaching and visual 3D replays.
+            </p>
           </div>
-          <h1 className="text-2xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
-            Logical Thinking &amp; Reasoning Arena
-          </h1>
-          <p className="text-xs md:text-sm text-slate-600 mt-1 max-w-xl font-medium">
-            Learn mathematical and deductive logic by manipulating realistic 3D scenes, objects,
-            characters, and operational challenges.
-          </p>
+
+          {/* Live Synced Progress Telemetry */}
+          <div className="grid grid-cols-3 gap-3 shrink-0">
+            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/15 text-center min-w-[96px]">
+              <Trophy className="w-4 h-4 text-amber-300 mx-auto mb-1" />
+              <div className="text-lg md:text-xl font-black text-white">{arenaScore}</div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-300">Arena Score</div>
+            </div>
+            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/15 text-center min-w-[96px]">
+              <Target className="w-4 h-4 text-emerald-300 mx-auto mb-1" />
+              <div className="text-lg md:text-xl font-black text-white">{accuracyPct}%</div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-300">Accuracy</div>
+            </div>
+            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/15 text-center min-w-[96px]">
+              <Flame className="w-4 h-4 text-orange-400 mx-auto mb-1" />
+              <div className="text-lg md:text-xl font-black text-white">{analytics.currentStreak}d</div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-300">Streak</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. CLASSIC 3D STUDIOS BAR (Clock 6 Scenes, Indian 3D Market 5 Shops, Real-Life 8 Worlds) */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base md:text-lg font-extrabold text-slate-900">
+              Featured Real-World 3D Studios
+            </h2>
+            <p className="text-xs text-slate-500 font-medium">
+              Upgraded with interactive 3D hands, Indian ₹ marketplace SI/CI labs &amp; 8 live operational environments
+            </p>
+          </div>
         </div>
 
-        {/* Live Gamification Metrics HUD */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="px-4 py-2.5 rounded-2xl bg-amber-50 border border-amber-200/80 flex items-center space-x-2.5 shadow-2xs">
-            <Trophy className="w-5 h-5 text-amber-600" />
-            <div>
-              <span className="text-[10px] font-bold uppercase text-amber-700 block">Score</span>
-              <span className="text-sm font-extrabold font-mono text-amber-900">{score} pts</span>
-            </div>
-          </div>
-
-          <div className="px-4 py-2.5 rounded-2xl bg-orange-50 border border-orange-200/80 flex items-center space-x-2.5 shadow-2xs">
-            <Flame className="w-5 h-5 text-orange-600 animate-pulse" />
-            <div>
-              <span className="text-[10px] font-bold uppercase text-orange-700 block">Streak</span>
-              <span className="text-sm font-extrabold font-mono text-orange-900">{streak} Days</span>
-            </div>
-          </div>
-
-          <div className="px-4 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-center space-x-2.5 shadow-2xs">
-            <Target className="w-5 h-5 text-emerald-600" />
-            <div>
-              <span className="text-[10px] font-bold uppercase text-emerald-700 block">Accuracy</span>
-              <span className="text-sm font-extrabold font-mono text-emerald-900">{accuracy}%</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. World Selection Cards (6 Distinct 3D Environments) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {PUZZLE_WORLDS.map((world) => {
-          const isActive = activeWorld === world.id;
-          return (
-            <button
-              key={world.id}
-              onClick={() => setActiveWorld(world.id)}
-              className={`p-3.5 rounded-2xl text-left transition-all border flex flex-col justify-between ${
-                isActive
-                  ? 'bg-slate-900 text-white border-slate-900 shadow-soft-lg ring-2 ring-blue-500/30'
-                  : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-200/90 hover:border-slate-300'
-              }`}
-            >
-              <div
-                className={`w-9 h-9 rounded-xl flex items-center justify-center mb-2.5 ${
-                  isActive ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-700'
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {CLASSIC_3D_WORLDS.map((cw) => {
+            const active = activeGameId === cw.id;
+            return (
+              <button
+                key={cw.id}
+                type="button"
+                onClick={() => handleLaunchGame(cw.id)}
+                className={`group text-left rounded-2xl p-4 border transition-all flex flex-col justify-between gap-3 ${
+                  active
+                    ? 'bg-slate-900 text-white border-indigo-500 ring-2 ring-indigo-500/30 shadow-soft-xl'
+                    : 'bg-white text-slate-900 border-slate-200 hover:border-indigo-300 hover:shadow-md'
                 }`}
               >
-                {world.icon}
-              </div>
-              <div>
-                <h3 className="font-extrabold text-xs md:text-sm truncate">{world.title}</h3>
-                <p className={`text-[10px] mt-0.5 line-clamp-1 ${isActive ? 'text-slate-300' : 'text-slate-500'}`}>
-                  {world.subtitle}
-                </p>
-              </div>
-            </button>
-          );
-        })}
-      </div>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`w-9 h-9 rounded-xl bg-gradient-to-br ${cw.gradient} text-white flex items-center justify-center shadow-sm`}
+                    >
+                      {cw.id === 'clock_3d' ? (
+                        <Clock className="w-4 h-4" />
+                      ) : cw.id === 'market_3d' ? (
+                        <ShoppingBag className="w-4 h-4" />
+                      ) : (
+                        <Brain className="w-4 h-4" />
+                      )}
+                    </span>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                        active ? 'bg-white/15 text-cyan-300' : 'bg-indigo-50 text-indigo-700'
+                      }`}
+                    >
+                      {cw.badge}
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-extrabold">{cw.title}</h3>
+                  <p className={`text-xs leading-relaxed ${active ? 'text-slate-300' : 'text-slate-600'}`}>
+                    {cw.subtitle}
+                  </p>
+                </div>
 
-      {/* 3. Difficulty Switcher Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200 shadow-2xs">
-        <div className="flex items-center space-x-2">
-          <span className="text-xs font-bold text-slate-700">Active Challenge Environment:</span>
-          <span className="text-xs font-extrabold text-blue-600 font-mono">
-            {PUZZLE_WORLDS.find((w) => w.id === activeWorld)?.title}
-          </span>
+                <div className="flex items-center justify-between pt-2 border-t border-slate-200/20 text-xs font-extrabold">
+                  <span className={active ? 'text-cyan-300' : 'text-indigo-600'}>
+                    {active ? 'Active in Studio Below' : 'Launch 3D Studio'}
+                  </span>
+                  <Play className="w-3.5 h-3.5" />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3. ALL 17 INTERACTIVE 3D LOGIC ARENA GAMES */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base md:text-lg font-extrabold text-slate-900">
+              17 Interactive 3D Intelligence Arenas
+            </h2>
+            <p className="text-xs text-slate-500 font-medium">
+              12 Core Upgraded Games + 5 Brand-New Sci-Fi &amp; Operations Missions
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            {[
+              { id: 'all' as const, label: 'All 17 Games' },
+              { id: 'classic_12' as const, label: 'Core 12' },
+              { id: 'new_5' as const, label: '5 New Missions' },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setSessionFilter(f.id)}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+                  sessionFilter === f.id
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="flex items-center space-x-1.5 p-1 bg-slate-100 rounded-xl">
-          <span className="text-[11px] font-bold text-slate-500 px-2">Difficulty:</span>
-          {(['easy', 'medium', 'hard'] as Difficulty[]).map((d) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {visible17Games.map((game) => {
+            const IconComp = ICON_MAP[game.iconName] || Brain;
+            const isActive = activeGameId === game.id;
+            return (
+              <div
+                key={game.id}
+                onClick={() => handleLaunchGame(game.id)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => e.key === 'Enter' && handleLaunchGame(game.id)}
+                className={`group cursor-pointer rounded-2xl p-4 border transition-all flex flex-col justify-between gap-3 ${
+                  isActive
+                    ? 'bg-gradient-to-br from-slate-900 to-indigo-950 text-white border-indigo-400 ring-2 ring-indigo-500/35 shadow-soft-xl'
+                    : 'bg-white text-slate-900 border-slate-200 hover:border-indigo-300 hover:-translate-y-0.5 hover:shadow-md'
+                }`}
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div
+                      className={`w-10 h-10 rounded-xl bg-gradient-to-br ${game.accentGradient} text-white flex items-center justify-center shadow-sm`}
+                    >
+                      <IconComp className="w-5 h-5" />
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {game.isNew && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950">
+                          NEW
+                        </span>
+                      )}
+                      <span
+                        className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md ${
+                          isActive ? 'bg-white/10 text-cyan-200' : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        #{game.order}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className="text-sm font-extrabold leading-snug">{game.title}</h3>
+                    <p className={`text-[11px] mt-1 leading-relaxed ${isActive ? 'text-slate-300' : 'text-slate-600'}`}>
+                      {game.subtitle}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1">
+                    {game.skillsTrained.slice(0, 2).map((sk) => (
+                      <span
+                        key={sk}
+                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${
+                          isActive ? 'bg-white/10 text-indigo-200' : 'bg-indigo-50 text-indigo-700'
+                        }`}
+                      >
+                        {sk}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-2.5 border-t border-slate-200/20">
+                  <span className={`text-[11px] font-bold ${isActive ? 'text-cyan-300' : 'text-blue-600'}`}>
+                    {isActive ? 'Playing Now' : 'Play Now →'}
+                  </span>
+                  <span
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 ${
+                      isActive
+                        ? 'bg-cyan-500 text-slate-950'
+                        : 'bg-slate-100 group-hover:bg-blue-600 group-hover:text-white text-slate-800 transition-colors'
+                    }`}
+                  >
+                    <Play className="w-3 h-3" />
+                    Enter
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 4. ACTIVE 3D CHALLENGE STUDIO + DIFFICULTY SELECTOR */}
+      <section ref={workspaceRef} className="space-y-4 pt-2">
+        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
             <button
-              key={d}
-              onClick={() => setDifficulty(d)}
-              className={`px-3 py-1 rounded-lg text-xs font-bold capitalize transition-all ${
-                difficulty === d
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700"
+              title="Back to All 17 Arena Cards"
             >
-              {d}
+              <ArrowLeft className="w-4 h-4" />
             </button>
-          ))}
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">
+                Active 3D Arena Difficulty Tier
+              </p>
+              <p className="text-xs font-bold text-slate-700">
+                Switch tiers anytime — every puzzle adapts constraints dynamically
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {ARENA_DIFFICULTIES.map((tier) => (
+              <button
+                key={tier.id}
+                type="button"
+                onClick={() => setDifficulty(tier.id)}
+                title={tier.description}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition-all ${
+                  difficulty === tier.id
+                    ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white border-transparent shadow-sm'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                {tier.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      {/* 4. Active 3D Puzzle Component View */}
-      {activeWorld === 'shopkeeper' && (
-        <ShopkeeperProfitLossPuzzle
-          key={`shop_${difficulty}`}
-          difficulty={difficulty}
-          onPuzzleComplete={handlePuzzleComplete}
-        />
-      )}
-
-      {activeWorld === 'abc_coding' && (
-        <ABCCodingPuzzle
-          key={`abc_${difficulty}`}
-          difficulty={difficulty}
-          onPuzzleComplete={handlePuzzleComplete}
-        />
-      )}
-
-      {activeWorld === 'clock_logic' && (
-        <ClockLogicPuzzle
-          key={`clock_${difficulty}`}
-          difficulty={difficulty}
-          onPuzzleComplete={handlePuzzleComplete}
-        />
-      )}
-
-      {activeWorld === 'dice_logic' && (
-        <DiceLogicPuzzle
-          key={`dice_${difficulty}`}
-          difficulty={difficulty}
-          onPuzzleComplete={handlePuzzleComplete}
-        />
-      )}
-
-      {activeWorld === 'math_objects' && (
-        <MathObjectsPuzzle
-          key={`math_${difficulty}`}
-          difficulty={difficulty}
-          onPuzzleComplete={handlePuzzleComplete}
-        />
-      )}
-
-      {activeWorld === 'real_life_decision' && (
-        <RealLifeDecisionPuzzle
-          key={`decision_${difficulty}`}
-          difficulty={difficulty}
-          onPuzzleComplete={handlePuzzleComplete}
-        />
-      )}
+        {/* Render Active Interactive 3D Game */}
+        {activeGameId === 'clock_3d' && (
+          <ClockLogicPuzzle difficulty={difficulty} onPuzzleComplete={handleAttemptComplete} />
+        )}
+        {activeGameId === 'market_3d' && (
+          <ShopkeeperProfitLossPuzzle difficulty={difficulty} onPuzzleComplete={handleAttemptComplete} />
+        )}
+        {activeGameId === 'real_life_3d' && (
+          <RealLifeDecisionPuzzle difficulty={difficulty} onPuzzleComplete={handleAttemptComplete} />
+        )}
+        {GROUP1_IDS.has(activeGameId) && (
+          <InteractiveLogic3DGames
+            gameId={activeGameId as Group1GameId}
+            difficulty={difficulty}
+            onAttemptComplete={handleAttemptComplete}
+          />
+        )}
+        {GROUP2_IDS.has(activeGameId) && (
+          <DetectiveStrategyObservationGames
+            gameId={activeGameId as Group2GameId}
+            difficulty={difficulty}
+            onAttemptComplete={handleAttemptComplete}
+          />
+        )}
+        {GROUP3_IDS.has(activeGameId) && (
+          <FiveNewArenaGames
+            gameId={activeGameId as Group3NewGameId}
+            difficulty={difficulty}
+            onAttemptComplete={handleAttemptComplete}
+          />
+        )}
+      </section>
     </div>
   );
 };

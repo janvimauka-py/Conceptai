@@ -108,7 +108,7 @@ export const EnvironmentViewer: React.FC<EnvironmentViewerProps> = ({
               className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#6366F1] hover:opacity-95 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 shrink-0 transition-opacity"
             >
               <Bot className="w-3.5 h-3.5" />
-              <span>Ask AI Guide</span>
+              <span>Explain This System</span>
             </button>
           )}
         </div>

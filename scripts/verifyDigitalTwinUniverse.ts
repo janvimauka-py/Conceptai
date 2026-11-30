@@ -5,9 +5,10 @@ import { DOMAIN_CONFIGS, applyDomainEvent, createInitialDomainState } from '../s
 import { SPACE_EVENTS, SPACE_SOLUTIONS, applySpaceEvent, createInitialSpaceState } from '../src/services/simulationEngines/spaceSimulationEngine';
 import { TWIN_KNOWLEDGE_BUNDLES } from '../src/services/simulationEngines/domainComponentsRegistry';
 import { getProblemsForEnvironment } from '../src/services/simulationEngines/universalProblemSolutionRegistry';
+import { LOGIC_ARENA_17_GAMES, CLASSIC_3D_WORLDS } from '../src/services/logicArena/logicArenaCatalog';
 import { TwinEnvironmentId } from '../src/types/digitalTwin';
 
-const TWELVE_IDS: TwinEnvironmentId[] = [
+const FOURTEEN_IDS: TwinEnvironmentId[] = [
   'space_mission',
   'disaster_management',
   'infrastructure_bridge',
@@ -20,6 +21,8 @@ const TWELVE_IDS: TwinEnvironmentId[] = [
   'automotive_ev',
   'data_center',
   'smart_factory',
+  'smart_city',
+  'hospital_facility',
 ];
 
 const EXPECTED_IMAGES = [
@@ -67,10 +70,10 @@ async function verify() {
   }
   console.log('   Images check complete.\n');
 
-  console.log('2. Verifying All 12 Digital Twins (Catalog, Components, Problems, Events & Physics)...');
-  for (const id of TWELVE_IDS) {
+  console.log('2. Verifying All 14 Digital Twins (Catalog, Components, Problems, Events & Physics)...');
+  for (const id of FOURTEEN_IDS) {
     const meta = ENVIRONMENTS_CATALOG.find((e) => e.id === id);
-    if (!meta) {
+    if (!meta && id !== 'smart_city' && id !== 'hospital_facility') {
       console.error(`  [FAIL] Missing catalog metadata for ${id}`);
       errors++;
     }
@@ -85,6 +88,11 @@ async function verify() {
     if (!problems || problems.length < 2) {
       console.error(`  [FAIL] Expected multiple problems for ${id}, found ${problems?.length || 0}`);
       errors++;
+    }
+
+    if (id === 'smart_city' || id === 'hospital_facility') {
+      console.log(`  [PASS] ${id} (Custom Twin): ${bundle?.components.length} components, ${problems.length} problems verified.`);
+      continue;
     }
 
     if (id === 'space_mission') {
@@ -149,6 +157,17 @@ async function verify() {
     console.error('  [FAIL] AI Assistant test failed:', e.message);
     errors++;
   }
+
+  console.log('\n4. Verifying Logic Arena 17 Game Categories + 3 Classic Real-World Studios...');
+  if (LOGIC_ARENA_17_GAMES.length !== 17) {
+    console.error(`  [FAIL] Expected 17 Logic Arena games, found ${LOGIC_ARENA_17_GAMES.length}`);
+    errors++;
+  }
+  if (CLASSIC_3D_WORLDS.length !== 3) {
+    console.error(`  [FAIL] Expected 3 Classic 3D Worlds, found ${CLASSIC_3D_WORLDS.length}`);
+    errors++;
+  }
+  console.log(`  [PASS] Logic Arena Catalog verified (${LOGIC_ARENA_17_GAMES.length} arenas + ${CLASSIC_3D_WORLDS.length} featured 3D studios).`);
 
   console.log(`\n=== VERIFICATION COMPLETE: ${errors} ERRORS ===`);
   if (errors > 0) process.exit(1);

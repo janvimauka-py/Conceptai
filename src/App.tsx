@@ -5,7 +5,6 @@ import { LearningProvider, useLearning } from './context/LearningContext';
 import { Navbar, NavTab } from './components/common/Navbar';
 import { LeftSidebar } from './components/common/LeftSidebar';
 import { AIAssistantDrawer } from './components/common/AIAssistantDrawer';
-import { HomePage } from './pages/HomePage';
 import { LogicArenaPage } from './pages/LogicArenaPage';
 import { DigitalTwinLabPage } from './pages/DigitalTwinLabPage';
 import { ProgressPage } from './pages/ProgressPage';
@@ -20,7 +19,7 @@ import { TwinEnvironmentId } from './types/digitalTwin';
 import { Box, Bot } from 'lucide-react';
 
 const AppContent: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<NavTab>('home');
+  const [activeTab, setActiveTab] = useState<NavTab>('logic_arena');
   const [activeTwinEnv, setActiveTwinEnv] = useState<TwinEnvironmentId | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [errorModalOpen, setErrorModalOpen] = useState(false);
@@ -45,28 +44,10 @@ const AppContent: React.FC = () => {
     setShowShareModal,
   } = useLearning();
 
-  const handleSelectConceptPrompt = (_prompt: string, envId?: TwinEnvironmentId) => {
-    if (envId) {
-      setActiveTwinEnv(envId);
-    }
-    setActiveTab('digital_twin_lab');
-  };
-
   const handleConfirmStoryboard = (confirmedStoryboard: any) => {
     setActiveStoryboard(confirmedStoryboard);
     setShowConfirmModal(false);
     setActiveTab('digital_twin_lab');
-  };
-
-  const handleSearchClick = () => {
-    setActiveTab('home');
-    setTimeout(() => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      const searchInput = document.querySelector<HTMLInputElement>(
-        'input[placeholder*="Search any concept"], input[placeholder*="Ask anything"]'
-      );
-      searchInput?.focus();
-    }, 80);
   };
 
   const handleSelectTab = (tab: NavTab) => {
@@ -78,31 +59,23 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="min-h-screen text-slate-900 flex flex-col selection:bg-blue-500/20 selection:text-blue-700">
-      {/* Top Floating Glass Navigation */}
+      {/* Top Floating Glass Navigation: 1. Logic Arena, 2. 3D Labs, 3. Progress, 4. Profile */}
       <Navbar
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
-        onSearchClick={handleSearchClick}
         onOpenAuth={() => setAuthModalOpen(true)}
       />
 
-      {/* Main Layout Shell: Left Vertical Sidebar + Main Content */}
+      {/* Main Layout Shell */}
       <div className="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 pt-4 flex items-start gap-5">
         <LeftSidebar
           activeTab={activeTab}
           onSelectTab={handleSelectTab}
-          onSearchClick={handleSearchClick}
           onOpenSettings={() => setShowStyleModal(true)}
           onOpenAIAssistant={() => setAiAssistantOpen(true)}
         />
 
         <main className="flex-1 min-w-0">
-          {activeTab === 'home' && (
-            <HomePage
-              onNavigate={handleSelectTab}
-              onSelectConceptPrompt={handleSelectConceptPrompt}
-            />
-          )}
           {activeTab === 'logic_arena' && <LogicArenaPage />}
           {activeTab === 'digital_twin_lab' && (
             <DigitalTwinLabPage
@@ -125,7 +98,7 @@ const AppContent: React.FC = () => {
         <Bot className="w-6 h-6" />
       </button>
 
-      {/* Context-Aware Gemini AI Digital Twin Guide */}
+      {/* Context-Aware Gemini AI Assistant */}
       <AIAssistantDrawer
         isOpen={aiAssistantOpen}
         onClose={() => setAiAssistantOpen(false)}
@@ -188,7 +161,6 @@ const AppContent: React.FC = () => {
         />
       )}
 
-      {/* Clean Educational Footer */}
       <footer className="w-full bg-white/70 backdrop-blur-md border-t border-white/80 py-5 mt-12">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center space-x-2">
@@ -197,11 +169,11 @@ const AppContent: React.FC = () => {
             </div>
             <span className="font-bold text-slate-800">ConceptAI</span>
             <span>—</span>
-            <span>Digital Twin Universe • Explore. Simulate. Understand.</span>
+            <span>Logic Arena (17 Worlds) &amp; Digital Twin Universe (14 Worlds)</span>
           </div>
 
           <div className="flex items-center space-x-4 text-[11px]">
-            <span>12 Real-World 3D Digital Twins</span>
+            <span>3D Interactive Reasoning &amp; Simulation</span>
             <span>•</span>
             <span>Powered by Google Gemini AI</span>
           </div>

@@ -722,4 +722,104 @@ export const TWIN_KNOWLEDGE_BUNDLES: Partial<Record<TwinEnvironmentId, TwinKnowl
       },
     ],
   },
+
+  smart_city: {
+    exploreOverview:
+      'Explore an integrated Smart City digital twin connecting solar & wind microgrids, metro transit hubs, cable-stayed bridges, municipal schools, underground potable water trunks, smart parking, and environmental monitoring sensors.',
+    components: [
+      {
+        id: 'grid_substation',
+        name: '400kV District Substation & Microgrid BESS',
+        category: 'Power & Energy',
+        purpose: 'Steps down high-voltage transmission power and coordinates rooftop solar, wind, and battery energy storage.',
+        material: 'Gas-insulated switchgear, mineral-oil step-down transformers, and LiFePO4 BESS racks.',
+        engineeringFunction: 'Maintains feeder voltage stability and shaves heatwave HVAC peak load.',
+      },
+      {
+        id: 'metro_transit_hub',
+        name: 'Automated Metro Station & Electric Bus Hub',
+        category: 'Urban Mobility',
+        purpose: 'Moves thousands of commuters reliably via electrified rail and adaptive traffic corridors.',
+        material: 'Precast concourse deck, 750V DC third-rail traction feeder, V2G EV bus bays.',
+        engineeringFunction: 'Reduces private-vehicle congestion index and urban PM2.5 emissions.',
+      },
+      {
+        id: 'water_tower',
+        name: 'Municipal Reservoir, Drainage & Water Mains',
+        category: 'Hydrology & Utilities',
+        purpose: 'Supplies pressurized potable water while draining intense cloudburst stormwater runoff.',
+        material: '400mm ductile-iron buried trunk mains, permeable bioswales, and automated SCADA gate valves.',
+        engineeringFunction: 'Balances potable supply pressure (PSI) and floodwater conveyance (Q = C × I × A).',
+      },
+      {
+        id: 'env_monitor_station',
+        name: 'IoT Air Quality & Weather Telemetry Network',
+        category: 'Sensing & Governance',
+        purpose: 'Continuously logs PM2.5 particulate AQI, ambient temperature, rainfall intensity, and wind speed.',
+        material: 'Laser nephelometer sensors, ultrasonic anemometers, solar LoRaWAN telemetry nodes.',
+        engineeringFunction: 'Triggers early urban heat, flood, and pollution alerts across schools and transit networks.',
+      },
+    ],
+    learnTopics: [
+      {
+        title: 'Rational Urban Storm Runoff & Microgrid Resilience',
+        beginnerExplanation:
+          'Smart cities pair permeable roads and drainage channels with battery energy storage so heavy rain does not flood underpasses and summer AC demand does not black out transformers.',
+        advancedEngineering:
+          'Peak stormwater flow obeys Q = 0.00278 * C * I * A. Lowering runoff coefficient C via permeable pavements cuts peak discharge downstream while microgrid BESS lowers substation I²R copper heating.',
+        equation: 'Q = 0.00278 * C * I * A',
+        equationMeaning: 'Peak storm runoff Q (m³/s) drops proportionally with permeable surface runoff coefficient C.',
+      },
+    ],
+  },
+
+  hospital_facility: {
+    exploreOverview:
+      'Inspect a multi-floor 3D Hospital & ICU Digital Twin with life-safety circuit separation, double-conversion UPS banks, N+1 backup generators, cryogenic O2 manifold, HVAC chillers, MRI/CT imaging suites, and emergency intake.',
+    components: [
+      {
+        id: 'hosp_icu_bed',
+        name: 'ICU Ventilators, ECG Monitors & Critical Branch Circuits',
+        category: 'Life-Safety Clinical',
+        purpose: 'Sustains continuous patient ventilation and real-time cardiac telemetry without interruption.',
+        material: 'Isolated hospital-grade branch panels, online double-conversion UPS, medical gas outlets.',
+        engineeringFunction: 'Zero-millisecond transfer prevents bedside life-support drop during utility outage.',
+      },
+      {
+        id: 'hosp_o2_plant',
+        name: 'Cryogenic Liquid Oxygen Storage & Dual Manifold',
+        category: 'Medical Gas Infrastructure',
+        purpose: 'Delivers continuous high-purity medical oxygen at regulated 55 PSI to ICU and OR walls.',
+        material: 'Vacuum-jacketed LOX pressure vessel, finned ambient vaporizers, brass changeover manifold.',
+        engineeringFunction: 'Automatic secondary high-pressure cylinder switchover protects patient oxygenation.',
+      },
+      {
+        id: 'hosp_imaging_pharmacy_wing',
+        name: 'Radiology Suite (MRI/CT/X-Ray/Ultrasound) & Blood Bank',
+        category: 'Diagnostics & Cold Chain',
+        purpose: 'Supports high-power diagnostic imaging alongside temperature-critical blood products and pharmacy.',
+        material: 'RF-shielded copper MRI enclosure, harmonic-filtered 480V isolation feeder, 4°C monitored fridges.',
+        engineeringFunction: 'Prevents voltage transients from interrupting acute trauma imaging or spoiling blood stock.',
+      },
+      {
+        id: 'hosp_backup_power',
+        name: 'Automatic Transfer Switch (ATS) & N+1 Diesel Generators',
+        category: 'Critical Backup Power',
+        purpose: 'Automatically detects utility blackout and restores full critical & semi-critical load in under 10 seconds.',
+        material: 'Dual turbocharged diesel gensets, paralleling switchgear, 72-hour sub-base fuel tank.',
+        engineeringFunction: 'Prioritizes ICU, Operating Rooms, and Emergency Bay ahead of non-essential corridor loads.',
+      },
+    ],
+    learnTopics: [
+      {
+        title: 'Essential vs. Non-Essential Healthcare Microgrid Architecture',
+        beginnerExplanation:
+          'A hospital splits electricity into critical circuits (ICU, ventilators, surgery lights) and general circuits. Batteries cover the first seconds of a blackout until backup generators spin up.',
+        advancedEngineering:
+          'NFPA 99 Type 1 Essential Electrical Systems segregate Life Safety, Critical, and Equipment branches behind dedicated ATS panels so generator overload never trips ICU life support.',
+        equation: 't_UPS = (E_kWh * eta_inv * SoH) / P_critical_kW',
+        equationMeaning: 'Battery autonomy scales with UPS usable capacity, inverter efficiency, and state-of-health (SoH).',
+      },
+    ],
+  },
 };

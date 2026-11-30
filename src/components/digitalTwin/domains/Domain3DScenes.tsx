@@ -1,6 +1,7 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState, useEffect } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Stars, Text } from '@react-three/drei';
+import { Maximize2, Minimize2 } from 'lucide-react';
 import * as THREE from 'three';
 import {
   buildDomainHumanCharacters,
@@ -295,6 +296,20 @@ export const Domain3DCanvas: React.FC<Domain3DCanvasProps> = ({
   const [ozoneHoleFocus, setOzoneHoleFocus] = useState(false);
   const [evExplodedView, setEvExplodedView] = useState(false);
   const [showRailTimetable, setShowRailTimetable] = useState(true);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const onFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFs);
+    return () => document.removeEventListener('fullscreenchange', onFs);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (!containerRef.current) return;
+    if (!document.fullscreenElement) containerRef.current.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  };
 
   const selectedChar = useMemo(
     () => characters.find((c) => c.id === selectedCharacterId) || characters[0] || null,
@@ -364,8 +379,9 @@ export const Domain3DCanvas: React.FC<Domain3DCanvasProps> = ({
 
   return (
     <div
+      ref={containerRef}
       className={`relative w-full ${
-        compactMode ? 'h-full' : 'h-[560px] md:h-[680px] lg:h-[720px]'
+        isFullscreen ? 'h-screen' : compactMode ? 'h-full' : 'h-[560px] md:h-[680px] lg:h-[720px]'
       } rounded-card-lg overflow-hidden bg-slate-900 border border-slate-300 shadow-soft select-none`}
     >
       <WebGLErrorBoundary environmentName={state.envId}>
@@ -602,11 +618,20 @@ export const Domain3DCanvas: React.FC<Domain3DCanvasProps> = ({
       {!compactMode && !isEarthScene && <HumanDebugOverlayBadge summary={debugSummary} />}
 
       {!compactMode && (
-        <div className="absolute top-3 left-3 bg-slate-900/90 backdrop-blur-md text-white px-3 py-1.5 rounded-lg border border-white/15 text-xs font-bold flex items-center gap-2">
-          <span className="capitalize">{state.envId.replace('_', ' ')} Twin</span>
-          <span className="text-slate-300 font-mono pl-2 border-l border-white/20">
-            Power: {state.electrical.activeSource.replace('_', ' ')} | Runoff: {state.runoff.peakRunoffM3s} m³/s | {state.thermal.indoorTempC}°C
-          </span>
+        <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+          <div className="bg-slate-900/90 backdrop-blur-md text-white px-3 py-1.5 rounded-lg border border-white/15 text-xs font-bold flex items-center gap-2 pointer-events-auto">
+            <span className="capitalize">{state.envId.replace('_', ' ')} Twin</span>
+            <span className="text-slate-300 font-mono pl-2 border-l border-white/20">
+              Power: {state.electrical.activeSource.replace('_', ' ')} | Runoff: {state.runoff.peakRunoffM3s} m³/s | {state.thermal.indoorTempC}°C
+            </span>
+          </div>
+          <button
+            onClick={toggleFullscreen}
+            title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen 3D'}
+            className="pointer-events-auto p-2 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-white border border-white/20 shadow-md"
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
         </div>
       )}
     </div>
