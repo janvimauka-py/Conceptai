@@ -1292,9 +1292,9 @@ function getCuratedConceptResponse(topic: string) {
   };
 }
 
-function cleanJsonForUniversalSchema(obj: any): any {
+function cleanJsonForUniversalSchema(obj: any, queryTopic = ''): any {
   if (!obj || typeof obj !== 'object') return obj;
-  if (Array.isArray(obj)) return obj.map(cleanJsonForUniversalSchema).filter(Boolean);
+  if (Array.isArray(obj)) return obj.map((item) => cleanJsonForUniversalSchema(item, queryTopic)).filter(Boolean);
 
   const clean: any = {};
   for (const [key, val] of Object.entries(obj)) {
@@ -1330,24 +1330,118 @@ function cleanJsonForUniversalSchema(obj: any): any {
         continue;
       }
     }
-    // Clean interactive3DConcept if none or generic_orbit
-    if (key === 'interactive3DConcept') {
+    // Clean dsaConfig if empty or none
+    if (key === 'dsaConfig') {
       if (
         typeof val !== 'object' ||
         !val ||
-        !(val as any).modelType ||
-        (val as any).modelType === 'none' ||
-        (val as any).modelType === 'generic_orbit'
+        !(val as any).algorithmType ||
+        ['none', 'null', 'undefined', ''].includes(String((val as any).algorithmType).toLowerCase())
       ) {
         continue;
       }
     }
+    // Clean interactive3DConcept if none or unmapped
+    if (key === 'interactive3DConcept') {
+      const KNOWN_3D = [
+        'nuclear_reactor',
+        'quantum_qubit',
+        'city_rain',
+        'ev_powertrain',
+        'black_hole',
+        'human_heart',
+        'cpu_chip',
+        'photosynthesis_chloroplast',
+        'newton_pendulum',
+      ];
+      const modelType = typeof (val as any)?.modelType === 'string' ? (val as any).modelType.toLowerCase() : '';
+      if (!KNOWN_3D.includes(modelType)) {
+        continue;
+      }
+    }
+    // Clean equations if not in math/physics/engineering or empty
+    if (key === 'equations') {
+      if (!Array.isArray(val) || val.length === 0) {
+        continue;
+      }
+      const domain = String(obj.domain || '').toLowerCase();
+      if (!['physics', 'mathematics', 'engineering', 'chemistry'].includes(domain)) {
+        continue;
+      }
+    }
     if (typeof val === 'object') {
-      clean[key] = cleanJsonForUniversalSchema(val);
+      clean[key] = cleanJsonForUniversalSchema(val, queryTopic);
     } else {
       clean[key] = val;
     }
   }
+
+  // Auto-map authentic 3D simulation if query matches one of the 9 genuine 3D models
+  const qLower = (queryTopic || String(clean.query || '')).toLowerCase();
+  if (!clean.interactive3DConcept) {
+    if (qLower.includes('rain') || qLower.includes('urban flood') || qLower.includes('drainage')) {
+      clean.interactive3DConcept = {
+        modelType: 'city_rain',
+        title: 'Urban Hydrology & Drainage Simulation',
+        description: '3D simulation of rainfall runoff, stormwater drainage, and urban absorption grids.',
+      };
+    } else if (qLower.includes('electric vehicle') || qLower.includes(' ev ') || qLower.includes('powertrain')) {
+      clean.interactive3DConcept = {
+        modelType: 'ev_powertrain',
+        title: 'Electric Vehicle Powertrain Simulation',
+        description: '3D simulation of lithium battery pack, inverter, and synchronous drive motor.',
+      };
+    } else if (qLower.includes('nuclear') || qLower.includes('reactor')) {
+      clean.interactive3DConcept = {
+        modelType: 'nuclear_reactor',
+        title: 'Nuclear Reactor & Turbine Simulation',
+        description: '3D simulation of uranium fuel core, heat exchanger, and steam turbine.',
+      };
+    } else if (qLower.includes('quantum') || qLower.includes('qubit')) {
+      clean.interactive3DConcept = {
+        modelType: 'quantum_qubit',
+        title: 'Quantum Qubit Superposition Simulation',
+        description: '3D Bloch sphere demonstrating quantum state probability superposition.',
+      };
+    } else if (qLower.includes('heart') || qLower.includes('cardiac')) {
+      clean.interactive3DConcept = {
+        modelType: 'human_heart',
+        title: 'Human Heart Hemodynamics Simulation',
+        description: '3D cardiac chamber model showing systolic contractions and blood circulation.',
+      };
+    } else if (qLower.includes('black hole') || qLower.includes('event horizon')) {
+      clean.interactive3DConcept = {
+        modelType: 'black_hole',
+        title: 'Black Hole Accretion Disk Simulation',
+        description: '3D relativistic spacetime curvature and luminous accretion disk.',
+      };
+    } else if (qLower.includes('cpu') || qLower.includes('processor') || qLower.includes('how does a cpu work')) {
+      clean.interactive3DConcept = {
+        modelType: 'cpu_chip',
+        title: 'Silicon CPU Architecture Simulation',
+        description: '3D silicon die showing multi-core compute clusters and cache hierarchy.',
+      };
+    } else if (qLower.includes('photosynthesis') || qLower.includes('chloroplast')) {
+      clean.interactive3DConcept = {
+        modelType: 'photosynthesis_chloroplast',
+        title: 'Plant Chloroplast Thylakoid Simulation',
+        description: '3D biological organelle capturing light energy and synthesizing glucose.',
+      };
+    } else if (qLower.includes('newton') || qLower.includes('momentum')) {
+      clean.interactive3DConcept = {
+        modelType: 'newton_pendulum',
+        title: "Newton's Laws Momentum Simulation",
+        description: '3D conservation of momentum and kinetic energy cradle.',
+      };
+    }
+  }
+
+  // Ensure title and simpleExplanation are non-empty
+  if (!clean.title) clean.title = queryTopic;
+  if (!clean.simpleExplanation) clean.simpleExplanation = clean.answer || clean.summary || '';
+  if (!clean.answer) clean.answer = clean.detailedExplanation || clean.simpleExplanation || '';
+  if (!clean.domain) clean.domain = 'everyday_problem';
+
   return clean;
 }
 
@@ -1396,38 +1490,39 @@ Selected depth level: "${validLevel}".${wikiContext}
 - If the user asks in Hindi or Hinglish (e.g. "Merko coding kaise seekhni chahiye?"), answer in natural, friendly Hindi/Hinglish!
 - Match the user's preferred language.
 
-Return ONLY a valid JSON object matching this schema:
-{
-  "query": "${trimmedTopic}",
-  "title": "Concise informative title",
-  "subject": "Clear subject area name",
-  "domain": "detected domain",
-  "intent": "detected intent",
-  "language": "en or hi or hinglish",
-  "summary": "1-3 sentence direct summary",
-  "simpleExplanation": "Engaging plain explanation or direct answer",
-  "detailedExplanation": "Thorough, structured explanation with principles and analysis",
-  "answer": "Complete direct answer to the query",
-  "sections": [
-    { "title": "Section Title", "content": "Detailed text", "type": "text | code | callout | warning | steps", "codeLanguage": "python/etc" }
+Return ONLY a valid JSON object matching this schema. Focus on delivering direct, rich, topic-specific knowledge.
+MANDATORY ROOT FIELDS:
+- "query": "${trimmedTopic}",
+- "title": "Concise, highly specific topic title",
+- "subject": "True subject category (e.g. Civil Engineering, Biology, Finance, History, Computer Science, Health)",
+- "domain": "computer_science | mathematics | physics | chemistry | biology | medicine_health | finance_economics | history_geography | engineering | ai_machine_learning | general_conversation | career_guidance | everyday_problem",
+- "intent": "conversation | educational_explanation | code_problem_solving | health_guidance | math_solution | historical_overview | practical_advice | comparison",
+- "language": "en | hi | hinglish",
+- "summary": "1-2 sentence core direct summary answering the question",
+- "simpleExplanation": "Engaging plain explanation directly answering the user question with zero fluff",
+- "detailedExplanation": "Deep structured explanation with principles, mechanisms, and real-world nuances",
+- "answer": "Complete direct answer to the query",
+- "sections": [
+    { "title": "Section Title", "content": "Substantive detailed paragraph explaining the topic", "type": "text | code | steps" }
   ],
-  "visualizations": [
-    { "type": "none | dsa_interactive | code_demo | math_graph | chart | timeline | medical_guidance | interactive_3d | flowchart", "title": "Visual Title", "description": "What this shows", "interactive": true }
+- "importantConcepts": [
+    { "title": "Key Term or Mechanism", "explanation": "Why this matters to the topic", "icon": "Layers | Activity | Shield | Cpu | Atom" }
   ],
-  "codeSnippet": { "language": "python", "code": "...", "explanation": "...", "timeComplexity": "O(...)", "spaceComplexity": "O(...)", "output": "..." },
-  "mathData": { "equation": "...", "solutionSteps": ["Step 1...", "Step 2..."], "graphType": "polynomial", "functionExpression": "...", "roots": [...] },
-  "medicalInfo": { "symptomQuestions": ["..."], "selfCareSteps": ["..."], "warningSigns": ["..."], "disclaimer": "..." },
-  "timelineEvents": [{ "year": "...", "title": "...", "description": "..." }],
-  "chartData": { "chartType": "bar | line | pie", "labels": ["..."], "datasets": [{ "label": "...", "values": [...] }] },
-  "dsaConfig": { "algorithmType": "binary_search | linked_list | bubble_sort | quick_sort | stack_lifo", "target": 48 },
-  "interactive3DConcept": { "modelType": "...", "title": "...", "description": "..." },
-  "equations": [{ "name": "...", "formula": "...", "plainEnglish": "...", "symbols": [{"symbol": "...", "meaning": "...", "siUnit": "..."}] }],
-  "importantConcepts": [{ "title": "...", "explanation": "...", "icon": "Cpu/Heart/Code/Shield/Atom" }],
-  "realWorldApplications": [{ "title": "...", "description": "..." }],
-  "diagram": { "type": "flowchart", "title": "...", "content": "graph TD\\n  A --> B --> C", "caption": "..." },
-  "learningResources": [{ "title": "...", "platform": "...", "url": "...", "type": "...", "whyRecommended": "..." }],
-  "followUpQuestions": ["...", "...", "..."],
-  "sources": [{ "title": "...", "url": "...", "platform": "..." }]
+- "realWorldApplications": [
+    { "title": "Real Application", "description": "Practical use or real-world manifestation" }
+  ],
+- "followUpQuestions": ["Related question 1", "Related question 2", "Related question 3"]
+
+OPTIONAL DOMAIN FIELDS (Include ONLY when relevant, otherwise OMIT):
+- "dsaConfig": ONLY for data structures or algorithms: { "algorithmType": "binary_search" | "linked_list" | "bubble_sort" | "quick_sort" | "stack_lifo", "target": 42 }
+- "codeSnippet": ONLY for programming topics: { "language": "python", "code": "# complete code", "explanation": "...", "timeComplexity": "O(n)", "spaceComplexity": "O(1)" }
+- "mathData": ONLY for solving math equations: { "equation": "...", "solutionSteps": ["..."] }
+- "medicalInfo": ONLY for health/medical guidance: { "symptomQuestions": ["..."], "selfCareSteps": ["..."], "warningSigns": ["..."], "disclaimer": "..." }
+- "timelineEvents": ONLY for history: [{ "year": "...", "title": "...", "description": "..." }]
+- "chartData": ONLY for finance or multi-dataset stats: { "chartType": "bar", "labels": ["..."], "datasets": [{ "label": "...", "values": [...] }] }
+- "interactive3DConcept": ONLY if one of these 9 models genuinely clarifies the topic: { "modelType": "nuclear_reactor | quantum_qubit | city_rain | ev_powertrain | black_hole | human_heart | cpu_chip | photosynthesis_chloroplast | newton_pendulum", "title": "...", "description": "..." }
+- "equations": ONLY if governing math/physics equations actually exist: [{ "name": "...", "formula": "...", "plainEnglish": "...", "symbols": [{ "symbol": "...", "meaning": "...", "siUnit": "..." }] }]
+- "diagram": ONLY if a workflow helps: { "type": "flowchart", "title": "...", "content": "graph TD\\n  A --> B --> C", "caption": "..." }
 }`;
 
   let lastError: any = null;
@@ -1448,7 +1543,7 @@ Return ONLY a valid JSON object matching this schema:
       if (!parsedJson) {
         throw new Error(`Failed to parse structured JSON from ${model}`);
       }
-      const cleaned = cleanJsonForUniversalSchema(parsedJson);
+      const cleaned = cleanJsonForUniversalSchema(parsedJson, trimmedTopic);
       const validated = UniversalConceptResponseZodSchema.parse(cleaned);
 
       // Attach Wikipedia verified source if retrieved
@@ -1512,12 +1607,12 @@ Return ONLY a valid JSON object matching this schema:
 
   // High-fidelity domain-adaptive fallback: Student is never blocked
   console.warn('[ConceptAI Procedural Engine]: Utilizing verified offline domain synthesis for:', trimmedTopic);
-  const proceduralFallback = getFallbackConceptExplanation(trimmedTopic, validLevel as any);
+  const proceduralFallback = getFallbackConceptExplanation(trimmedTopic, validLevel as any, wikiData);
   return res.json({
     concept: proceduralFallback,
     provider: 'conceptai-procedural-engine',
     model: 'conceptai-domain-v1',
-    grounded: true,
+    grounded: Boolean(wikiData),
     groundingSources: (proceduralFallback as any).sources || (proceduralFallback as any).groundingSources,
   });
 }

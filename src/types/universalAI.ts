@@ -200,13 +200,13 @@ export const UniversalConceptResponseZodSchema = z.object({
   answer: z.string().nullish().default(''),
   simpleExplanation: z.string().nullish(),
   detailedExplanation: z.string().nullish(),
-  difficultyLevel: z.enum(['beginner', 'intermediate', 'advanced']).nullish().default('intermediate'),
+  difficultyLevel: z.string().nullish().default('intermediate'),
   sections: z
     .array(
       z.object({
-        title: z.string().default(''),
-        content: z.string().default(''),
-        type: z.enum(['text', 'code', 'callout', 'warning', 'steps', 'table']).nullish().default('text'),
+        title: z.string().nullish().default(''),
+        content: z.string().nullish().default(''),
+        type: z.string().nullish().default('text'),
         codeLanguage: z.string().nullish(),
       })
     )
@@ -215,8 +215,8 @@ export const UniversalConceptResponseZodSchema = z.object({
   examples: z
     .array(
       z.object({
-        title: z.string().default(''),
-        explanation: z.string().default(''),
+        title: z.string().nullish().default(''),
+        explanation: z.string().nullish().default(''),
         code: z.string().nullish(),
       })
     )
@@ -224,18 +224,7 @@ export const UniversalConceptResponseZodSchema = z.object({
   visualizations: z
     .array(
       z.object({
-        type: z.enum([
-          'none',
-          'dsa_interactive',
-          'code_demo',
-          'math_graph',
-          'chart',
-          'timeline',
-          'medical_guidance',
-          'interactive_3d',
-          'flowchart',
-          'comparison_table',
-        ]).nullish().default('none'),
+        type: z.string().nullish().default('none'),
         title: z.string().nullish().default(''),
         description: z.string().nullish().default(''),
         data: z.any().nullish(),
@@ -258,7 +247,7 @@ export const UniversalConceptResponseZodSchema = z.object({
     .object({
       equation: z.string().nullish().default(''),
       solutionSteps: z.array(z.string()).nullish().default([]),
-      graphType: z.enum(['polynomial', 'linear', 'trigonometric', 'exponential']).nullish(),
+      graphType: z.string().nullish(),
       functionExpression: z.string().nullish(),
       roots: z.array(z.number()).nullish(),
     })
@@ -282,7 +271,7 @@ export const UniversalConceptResponseZodSchema = z.object({
     .nullish(),
   chartData: z
     .object({
-      chartType: z.enum(['bar', 'line', 'pie']).nullish().default('bar'),
+      chartType: z.string().nullish().default('bar'),
       labels: z.array(z.string()).nullish().default([]),
       datasets: z.array(
         z.object({
@@ -294,7 +283,7 @@ export const UniversalConceptResponseZodSchema = z.object({
     .nullish(),
   dsaConfig: z
     .object({
-      algorithmType: z.enum(['binary_search', 'linked_list', 'bubble_sort', 'quick_sort', 'stack_lifo', 'binary_tree']).nullish().default('binary_search'),
+      algorithmType: z.string().nullish().default('binary_search'),
       target: z.number().nullish(),
       initialArray: z.array(z.number()).nullish(),
     })

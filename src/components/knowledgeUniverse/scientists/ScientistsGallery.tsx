@@ -289,14 +289,14 @@ export const ScientistsGallery: React.FC<ScientistsGalleryProps> = ({ onAskAI })
             </div>
 
             {/* Recommended Lectures & Actions */}
-            {selectedScientist.recommendedLectures.length > 0 && (
+            {Boolean(selectedScientist.recommendedLectures && selectedScientist.recommendedLectures.length > 0) && (
               <div>
                 <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
                   <ExternalLink className="w-3.5 h-3.5 text-purple-400" />
                   Recommended Verified Lectures
                 </h4>
                 <div className="space-y-2">
-                  {selectedScientist.recommendedLectures.map((lec, idx) => (
+                  {selectedScientist.recommendedLectures?.map((lec, idx) => (
                     <a
                       key={idx}
                       href={lec.url}

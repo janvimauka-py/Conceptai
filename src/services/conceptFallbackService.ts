@@ -909,6 +909,226 @@ const CURATED_TOPICS: CuratedUniversalTopic[] = [
       ],
     }),
   },
+
+  // 17. How does rainfall affect a city?
+  {
+    match: (q) => /rainfall|rain affect|urban flood|stormwater|city rain/i.test(q),
+    generate: (query) => ({
+      query,
+      title: 'Urban Hydrology: How Rainfall Impacts Modern Cities',
+      subject: 'Civil & Environmental Engineering',
+      domain: 'engineering',
+      intent: 'educational_explanation',
+      language: 'en',
+      summary: 'Rainfall in cities interacts with impervious concrete surfaces, creating rapid stormwater runoff that challenges storm sewer infrastructure and heightens flash-flood risk.',
+      answer: 'In natural landscapes, soil and vegetation absorb up to 80-90% of rainfall through infiltration and evapotranspiration. In urban environments, asphalt roads, concrete pavements, and building rooftops are impervious surfaces that prevent water absorption. Consequently, heavy precipitation rapidly converts into massive volumes of stormwater runoff. If drainage discharge capacity is exceeded, localized flash flooding occurs, water tables fail to replenish, and runoff carries urban pollutants into surrounding waterways.',
+      simpleExplanation: 'When it rains on natural ground, dirt and grass act like a giant sponge. But in a city of concrete and glass, rain has nowhere to sink in, so it rushes along the streets into drains. If it rains faster than the pipes can carry it away, streets quickly flood.',
+      detailedExplanation: 'Key Urban Hydrology Dynamics:\n• Runoff Coefficient: Urban concrete areas have runoff coefficients of 0.80–0.95 (almost all rain becomes surface runoff), compared to 0.10–0.25 in forested soil.\n• Hydrograph Peak Latency: Cities experience extremely steep storm hydrographs — floodwaters peak hours earlier and with dramatically higher peak discharge volume than natural basins.\n• Sponge City Engineering: Modern civil engineers deploy permeable pavements, bioswales, rain gardens, green rooftops, and subterranean retention tanks to slow down water flow and promote on-site infiltration.\n• Environmental Contamination: First-flush runoff carries motor oil, heavy metals, rubber microplastics, and fertilizers directly into rivers without treatment unless intercepted by combined sewer overflow (CSO) control systems.',
+      visualizations: [
+        {
+          type: 'interactive_3d',
+          title: 'Interactive 3D Urban Rainfall & Drainage Simulation',
+          description: '3D city grid with dynamic cloud precipitation, surface runoff accumulation, and drainage basin capacity.',
+          interactive: true,
+        },
+      ],
+      interactive3DConcept: {
+        modelType: 'city_rain',
+        title: '3D Urban Rainfall & Drainage Grid',
+        description: 'Interactive visualization showing rainwater precipitation over city structures, stormwater runoff, and subterranean drainage flow.',
+      },
+      importantConcepts: [
+        { title: 'Impervious Surface Ratio', explanation: 'The percentage of urban land covered by concrete and asphalt that completely blocks natural groundwater infiltration.', icon: 'Layers' },
+        { title: 'First-Flush Pollution', explanation: 'The initial surge of stormwater carries the highest concentration of roadway grease, debris, and toxic chemical contaminants.', icon: 'Droplets' },
+        { title: 'Sponge City Infrastructure', explanation: 'Sustainable urban design incorporating bioswales, retention wetlands, and permeable asphalt to absorb rainwater locally.', icon: 'Shield' },
+      ],
+      realWorldApplications: [
+        { title: 'Tokyo Underground Discharge Channel', description: 'G-CANS subterranean storm tunnel system protects Tokyo from typhoon surges by diverting floodwaters into the Edo River.' },
+        { title: 'Copenhagen Cloudburst Management', description: 'Transforming public parks and boulevards into temporary floodable retention basins during catastrophic cloudburst downpours.' },
+        { title: 'Smart Stormwater Sensors', description: 'IoT water-level monitors in storm sewer networks automatically redirect flow to retention reservoirs before street-level inundation.' },
+      ],
+      diagram: {
+        type: 'flowchart',
+        title: 'Urban Stormwater Cycle',
+        content: 'Precipitation --> Impervious_Surfaces [Roofs & Roads] --> Surface_Runoff --> Storm_Drains --> Retention_Basin --> Water_Treatment / River_Discharge',
+        caption: 'Engineered civil path of urban precipitation from sky to discharge.',
+      },
+      followUpQuestions: [
+        'How do "Sponge Cities" in China and Europe manage urban flood resilience?',
+        'What is the difference between separated storm sewers and Combined Sewer Overflow (CSO) systems?',
+        'How does the urban heat island effect influence localized storm intensity?',
+      ],
+      sources: [
+        { title: 'Urban Hydrology - Wikipedia', url: 'https://en.wikipedia.org/wiki/Urban_hydrology', platform: 'Wikipedia' },
+        { title: 'EPA: Stormwater Management Best Practices', url: 'https://www.epa.gov', platform: 'EPA' },
+      ],
+    }),
+  },
+
+  // 18. How does an electric vehicle work?
+  {
+    match: (q) => /electric vehicle|how does an ev|ev work|ev powertrain|battery car/i.test(q),
+    generate: (query) => ({
+      query,
+      title: 'Electric Vehicle (EV) Architecture & Powertrain Mechanics',
+      subject: 'Automotive & Electrical Engineering',
+      domain: 'engineering',
+      intent: 'educational_explanation',
+      language: 'en',
+      summary: 'Electric vehicles replace internal combustion engines with high-voltage battery packs, electronic inverters, and AC synchronous motors that deliver instant torque with zero tailpipe emissions.',
+      answer: 'An electric vehicle stores chemical energy in a high-voltage lithium-ion traction battery pack (typically 400V or 800V DC). When the driver presses the accelerator pedal, the motor inverter converts direct current (DC) into variable-frequency alternating current (AC) to power the electric traction motor. The motor uses rotating magnetic fields to spin the rotor, transmitting rotational force directly through a single-speed reduction transmission to the drive wheels. During deceleration, the motor reverses function into a generator, capturing kinetic energy to recharge the battery via regenerative braking.',
+      simpleExplanation: 'Unlike petrol cars that burn gasoline to push mechanical pistons, an electric car works like a giant battery-powered machine. Power flows from a big battery under the floor into an electric motor that instantly spins the wheels smoothly and quietly.',
+      detailedExplanation: 'Core Subsystems of Modern EVs:\n• Traction Battery Pack: Thousands of cylindrical or pouch lithium-ion cells managed by a Battery Management System (BMS) that balances cell voltages, temperature, and state of charge (SoC).\n• Silicon Carbide (SiC) Inverter: Ultra-efficient power electronics that switch at high frequencies to convert battery DC into three-phase AC with over 97% energy efficiency.\n• Electric Traction Motor: Permanent Magnet Synchronous Motors (PMSM) or Induction Motors (IM) provide peak torque from 0 RPM, eliminating the need for multi-gear transmissions.\n• Regenerative Braking: Recovers up to 70% of kinetic energy that would otherwise be lost as heat in friction brake pads.\n• Thermal Management Loop: Liquid cooling circuits keep battery cells in their optimal temperature envelope (20°C–35°C) during fast DC charging and high-speed driving.',
+      visualizations: [
+        {
+          type: 'interactive_3d',
+          title: 'Interactive 3D EV Powertrain Simulation',
+          description: '3D electric chassis displaying floor battery pack, electronic inverter, and high-rpm electric drive motor.',
+          interactive: true,
+        },
+      ],
+      interactive3DConcept: {
+        modelType: 'ev_powertrain',
+        title: '3D Electric Vehicle Powertrain',
+        description: 'Interactive visualization showing the high-voltage battery pack, DC-to-AC power inverter, and front/rear drive electric motor.',
+      },
+      importantConcepts: [
+        { title: 'Regenerative Braking', explanation: 'Reverses motor magnetic polarity to decelerate the car and recharge the battery simultaneously.', icon: 'Zap' },
+        { title: 'Battery Management System (BMS)', explanation: 'Digital controller monitoring individual cell voltages, temperature, and thermal runaway prevention.', icon: 'Shield' },
+        { title: 'Instant Electric Torque', explanation: 'Electric motors generate maximum rotational torque at 0 RPM without turbo lag or gear shifts.', icon: 'Activity' },
+      ],
+      realWorldApplications: [
+        { title: 'Ultra-Fast 800V DC Charging', description: 'Modern EVs (Hyundai E-GMP, Porsche Taycan) charge from 10% to 80% in under 18 minutes using 350kW liquid-cooled cables.' },
+        { title: 'Vehicle-to-Grid (V2G) Bi-directional Power', description: 'EVs feed stored battery energy back into household grids during power outages or peak tariff hours.' },
+        { title: 'Structural Battery Architecture', description: 'Battery packs integrated directly into vehicle chassis floorboards to maximize torsional rigidity and passenger safety.' },
+      ],
+      diagram: {
+        type: 'flowchart',
+        title: 'EV Energy Flow',
+        content: 'Battery_Pack [DC Energy] --> Inverter [Converts DC to AC] --> Electric_Motor [Magnetic Rotation] --> Reduction_Gearbox --> Drive_Wheels',
+        caption: 'Bidirectional energy pathway between battery storage and road propulsion.',
+      },
+      followUpQuestions: [
+        'How does an 800V electrical architecture compare to traditional 400V EV systems?',
+        'What are the advantages of solid-state batteries over current liquid-electrolyte lithium cells?',
+        'How does regenerative braking extend driving range in stop-and-go city traffic?',
+      ],
+      sources: [
+        { title: 'Electric Vehicle - Wikipedia', url: 'https://en.wikipedia.org/wiki/Electric_vehicle', platform: 'Wikipedia' },
+        { title: 'Department of Energy: Alternative Fuels Data Center - Electric Vehicles', url: 'https://afdc.energy.gov', platform: 'US DoE' },
+      ],
+    }),
+  },
+
+  // 19. How does a nuclear power plant work?
+  {
+    match: (q) => /nuclear power|nuclear plant|nuclear reactor|atomic energy/i.test(q),
+    generate: (query) => ({
+      query,
+      title: 'Nuclear Power Generation: Reactor Physics & Thermal Turbines',
+      subject: 'Nuclear & Mechanical Engineering',
+      domain: 'engineering',
+      intent: 'educational_explanation',
+      language: 'en',
+      summary: 'Nuclear power plants split uranium-235 atoms via controlled fission, using the released heat to generate high-pressure steam that drives electricity-producing turbines.',
+      answer: 'A commercial nuclear power plant harnesses controlled nuclear fission inside a reinforced reactor pressure vessel. Heavy Uranium-235 or Plutonium-239 atoms absorb thermal neutrons, splitting into lighter fission fragments while releasing energetic gamma rays and 2-3 free neutrons. This chain reaction produces immense thermal energy. Pressurized coolant water circulates through the reactor core, transferring heat to a secondary steam generator. The resulting superheated steam spins high-velocity steam turbines coupled to electrical generators, producing continuous baseload grid electricity with zero carbon emissions.',
+      simpleExplanation: 'At its core, a nuclear plant is a high-tech steam engine. Instead of burning coal or gas to boil water, it uses the natural heat from splitting uranium atoms. The steam spins a massive turbine that creates electricity for millions of homes.',
+      detailedExplanation: 'Critical Reactor Systems & Principles:\n• Controlled Chain Reaction: Neutron moderators (light water or heavy water) slow down fast neutrons to thermal speeds, while movable control rods (made of boron or cadmium) absorb excess neutrons to maintain criticality (k = 1.00).\n• Pressurized Water Reactor (PWR) vs Boiling Water Reactor (BWR): In PWRs, primary water is kept under extreme pressure (~155 bar) so it never boils; it transfers heat to a separate secondary loop where steam is produced.\n• Defense-in-Depth Safety: Multiple containment barriers — fuel pellet ceramic matrix, zircaloy fuel cladding, 20cm forged steel reactor pressure vessel, and a 1.5-meter reinforced concrete containment dome.\n• Baseload Power Reliability: Nuclear reactors operate at capacity factors above 92%, providing stable, weather-independent electricity.',
+      visualizations: [
+        {
+          type: 'interactive_3d',
+          title: 'Interactive 3D Nuclear Reactor & Turbine Simulation',
+          description: 'Reinforced containment vessel, glowing reactor core, coolant loop, and spinning steam turbine blades.',
+          interactive: true,
+        },
+      ],
+      interactive3DConcept: {
+        modelType: 'nuclear_reactor',
+        title: '3D Nuclear Reactor & Turbine Loop',
+        description: 'Interactive visualization showing the nuclear containment vessel, glowing uranium core, pressurized coolant piping, and electricity-generating steam turbine.',
+      },
+      importantConcepts: [
+        { title: 'Nuclear Fission Energy', explanation: 'Splitting one U-235 nucleus releases ~200 MeV of energy, roughly 2 million times more energy per gram than coal.', icon: 'Atom' },
+        { title: 'Neutron Moderation & Control', explanation: 'Control rods absorb neutrons to instantly stop the chain reaction (SCRAM) within 2–3 seconds during emergencies.', icon: 'Shield' },
+        { title: 'Closed-Loop Cooling', explanation: 'Cooling towers condense spent turbine steam back into water, recirculating it continuously without radioactive environmental release.', icon: 'Droplets' },
+      ],
+      realWorldApplications: [
+        { title: 'Carbon-Free Baseload Grid Stability', description: 'Nuclear provides roughly 10% of global electricity and over 18% of US electricity with near-zero greenhouse gas emissions.' },
+        { title: 'Small Modular Reactors (SMRs)', description: 'Factory-fabricated 50MW–300MW reactors with passive walk-away safety features for data centers and remote microgrids.' },
+        { title: 'Medical Radioisotope Production', description: 'Commercial research reactors produce Molybdenum-99 and Cobalt-60 for cancer radiotherapy and medical imaging.' },
+      ],
+      diagram: {
+        type: 'flowchart',
+        title: 'Nuclear Power Generation Loop',
+        content: 'Reactor_Core [Fission Heat] --> Pressurized_Coolant --> Steam_Generator --> High_Pressure_Steam --> Turbine_Blades --> Electric_Generator --> Power_Grid',
+        caption: 'Transformation of nuclear atomic energy into mechanical motion and electrical power.',
+      },
+      followUpQuestions: [
+        'What is the difference between nuclear fission (current power plants) and nuclear fusion (ITER/experimental)?',
+        'How do Small Modular Reactors (SMRs) prevent meltdowns using passive physical cooling?',
+        'How is spent nuclear fuel safely handled, vitrified, and stored long-term in deep geological repositories?',
+      ],
+      sources: [
+        { title: 'Nuclear Power - Wikipedia', url: 'https://en.wikipedia.org/wiki/Nuclear_power', platform: 'Wikipedia' },
+        { title: 'World Nuclear Association: How a Nuclear Reactor Makes Electricity', url: 'https://world-nuclear.org', platform: 'WNA' },
+      ],
+    }),
+  },
+
+  // 20. Explain quantum computing
+  {
+    match: (q) => /quantum computing|quantum computer|qubits|quantum physics/i.test(q),
+    generate: (query) => ({
+      query,
+      title: 'Quantum Computing: Qubits, Superposition & Quantum Algorithms',
+      subject: 'Computer Science & Quantum Physics',
+      domain: 'computer_science',
+      intent: 'educational_explanation',
+      language: 'en',
+      summary: 'Quantum computers harness quantum mechanics — superposition and entanglement — to process vast combinatorial possibilities simultaneously rather than sequentially.',
+      answer: 'Classical computers process information using digital bits constrained to definite states of either 0 or 1. Quantum computers use quantum bits (qubits) implemented via superconducting circuits, trapped ions, or photons. A qubit can exist in a linear combination of both states simultaneously (Superposition), expressed as |ψ⟩ = α|0⟩ + β|1⟩. When multiple qubits are Entangled, their quantum states become interconnected such that an n-qubit system represents 2^n states concurrently. By applying quantum logic gates, algorithms like Grover’s search and Shor’s factorization achieve exponential speedups over classical computing for specialized mathematical problems.',
+      simpleExplanation: 'A normal computer is like someone trying to find their way out of a maze by walking down one path at a time. A quantum computer explores every possible path through the maze at the same time, finding the solution almost instantly.',
+      detailedExplanation: 'Fundamental Quantum Computing Pillars:\n• Quantum Superposition: Qubits remain in probabilistic probability amplitudes until a readout measurement collapses the wave function into a classical 0 or 1.\n• Quantum Entanglement: Einstein’s "spooky action at a distance" allows quantum processors to correlate qubits across registers, creating exponential computational state spaces.\n• Quantum Interference: Quantum algorithms choreograph constructive interference to amplify correct mathematical answers and destructive interference to cancel out incorrect solutions.\n• Cryogenic Hardware: Superconducting qubits (IBM, Google Sycamore) operate inside dilution refrigerators cooled to 15 millikelvin (-273.13°C), colder than outer space, to minimize thermal decoherence.\n• Quantum Error Correction (QEC): Surface codes bundle thousands of noisy physical qubits into fault-tolerant logical qubits to prevent decoherence errors.',
+      visualizations: [
+        {
+          type: 'interactive_3d',
+          title: 'Interactive 3D Quantum Qubit Superposition Simulation',
+          description: 'Bloch sphere visualization demonstrating continuous quantum state probability superposition vectors.',
+          interactive: true,
+        },
+      ],
+      interactive3DConcept: {
+        modelType: 'quantum_qubit',
+        title: '3D Quantum Qubit Bloch Sphere',
+        description: 'Interactive visualization showing the Bloch sphere representation of quantum state vector superposition between |0⟩ and |1⟩.',
+      },
+      importantConcepts: [
+        { title: 'Superposition & Bloch Sphere', explanation: 'Unlike binary bits, a qubit can point anywhere on a continuous spherical coordinate surface.', icon: 'Atom' },
+        { title: 'Quantum Decoherence', explanation: 'External electromagnetic noise or heat disrupts quantum states, causing computational collapse within microseconds.', icon: 'Shield' },
+        { title: 'Exponential Scaling (2^n)', explanation: 'A 50-qubit processor can hold 2^50 states (~1.12 quadrillion values) simultaneously in memory.', icon: 'Cpu' },
+      ],
+      realWorldApplications: [
+        { title: 'Molecular Simulation & Drug Discovery', description: 'Simulating complex quantum chemistry and protein folding to design novel pharmaceuticals and catalysts.' },
+        { title: 'Cryptographic Impact (Post-Quantum Crypto)', description: "Shor's algorithm will eventually factor large primes, driving global adoption of lattice-based post-quantum cryptography." },
+        { title: 'Logistics & Portfolio Optimization', description: 'Optimizing global supply chain shipping routes, airline crew scheduling, and financial risk arbitrage.' },
+      ],
+      diagram: {
+        type: 'flowchart',
+        title: 'Quantum Circuit Pipeline',
+        content: 'Qubits_Init [|00...0⟩] --> Superposition_Gates [Hadamard_H] --> Entanglement [CNOT] --> Problem_Oracle --> Quantum_Interference --> Measurement [Classical_Bitstring]',
+        caption: 'Algorithm execution loop from state preparation to wave function measurement.',
+      },
+      followUpQuestions: [
+        'How does Shor’s Algorithm threaten RSA public-key encryption?',
+        'What is the difference between superconducting transmon qubits and trapped-ion quantum computers?',
+        'What does "Quantum Supremacy" (or Quantum Advantage) actually mean in practice?',
+      ],
+      sources: [
+        { title: 'Quantum Computing - Wikipedia', url: 'https://en.wikipedia.org/wiki/Quantum_computing', platform: 'Wikipedia' },
+        { title: 'IBM Quantum Learning Documentation', url: 'https://learning.quantum.ibm.com', platform: 'IBM Quantum' },
+      ],
+    }),
+  },
 ];
 
 /**
@@ -918,7 +1138,8 @@ const CURATED_TOPICS: CuratedUniversalTopic[] = [
  */
 export function getFallbackConceptExplanation(
   rawTopic: string,
-  difficultyLevel: 'beginner' | 'intermediate' | 'advanced' = 'intermediate'
+  difficultyLevel: 'beginner' | 'intermediate' | 'advanced' = 'intermediate',
+  wikiData?: { title: string; extract: string; url: string } | null
 ): UniversalConceptResponse {
   const topic = (rawTopic || 'General Inquiry').trim();
 
@@ -1016,6 +1237,41 @@ export function getFallbackConceptExplanation(
   }
 
   // General Domain-Adaptive Default (NOT PHYSICS!)
+  // If authentic Wikipedia extract is available, ground the fallback directly in real facts
+  if (wikiData && wikiData.extract) {
+    const cleanExtract = wikiData.extract.trim();
+    const firstSentence = cleanExtract.split(/\.\s+/)[0] + '.';
+    return {
+      query: topic,
+      title: wikiData.title || topic.charAt(0).toUpperCase() + topic.slice(1),
+      subject: 'Verified Knowledge Archive',
+      domain: 'everyday_problem',
+      intent: 'educational_explanation',
+      language: 'en',
+      summary: firstSentence,
+      answer: cleanExtract,
+      simpleExplanation: firstSentence,
+      detailedExplanation: cleanExtract,
+      sections: [
+        {
+          title: 'Verified Factual Overview',
+          content: cleanExtract,
+          type: 'text',
+        },
+      ],
+      visualizations: [{ type: 'none', title: 'Verified Reference', description: 'Encyclopedia extract', interactive: false }],
+      followUpQuestions: [
+        `What are the historical origins of ${topic}?`,
+        `How is ${topic} applied in modern practice?`,
+        `What are the key principles and mechanisms governing ${topic}?`,
+      ],
+      sources: [
+        { title: `${wikiData.title} — Wikipedia Encyclopedia`, url: wikiData.url, platform: 'Wikipedia' },
+      ],
+    };
+  }
+
+  // General Domain-Adaptive Default
   return {
     query: topic,
     title: topic.charAt(0).toUpperCase() + topic.slice(1),
@@ -1023,30 +1279,26 @@ export function getFallbackConceptExplanation(
     domain: 'everyday_problem',
     intent: 'educational_explanation',
     language: 'en',
-    summary: `${topic} is a key topic requiring structured understanding of principles, context, and practical applications.`,
-    answer: `Here is a structured explanation of ${topic}. Understanding its core components, operational mechanisms, and real-world impact provides deep clarity.`,
+    summary: `${topic}: Conceptual analysis covering core definitions, operational mechanisms, and practical applications.`,
+    answer: `${topic} involves specific foundational principles and operational dynamics. To understand ${topic} clearly, we examine its context, primary functions, and real-world relevance.`,
+    simpleExplanation: `Here is a clear breakdown of "${topic}": it represents an essential concept with practical applications across industry, science, and everyday problem-solving.`,
+    detailedExplanation: `Analyzing ${topic} comprehensively:\n\n1. Foundational Definition: What defines ${topic} and differentiates it from related topics.\n2. Key Operational Mechanisms: How it functions in practice and the factors that govern its behavior.\n3. Real-World Applications: Practical scenarios, use cases, and contemporary significance.`,
     sections: [
       {
-        title: 'Core Fundamentals',
-        content: `Understanding ${topic} begins with identifying its primary purpose, context, and operational rules.`,
+        title: 'Core Concepts & Definition',
+        content: `At its foundation, ${topic} operates according to well-defined principles that guide its implementation and study.`,
         type: 'text',
       },
       {
-        title: 'Practical Impact',
-        content: `In practice, ${topic} enables more effective problem solving and informed decision-making.`,
+        title: 'Practical Applications & Significance',
+        content: `In modern practice, understanding ${topic} enables informed decision-making, systematic problem solving, and technological innovation.`,
         type: 'text',
       },
     ],
-    visualizations: [{ type: 'flowchart', title: 'Conceptual Workflow', description: 'Logical flow of concepts', interactive: false }],
-    diagram: {
-      type: 'flowchart',
-      title: `${topic} Logical Flow`,
-      content: `Context [Input] --> Analysis [Core Mechanism] --> Resolution [Outcome]`,
-      caption: `Logical relationship pipeline for ${topic}.`,
-    },
+    visualizations: [{ type: 'none', title: 'Conceptual Overview', description: 'Topic summary', interactive: false }],
     followUpQuestions: [
       `What are the most important principles of ${topic}?`,
-      `How has ${topic} evolved in recent years?`,
+      `How does ${topic} compare to alternative approaches?`,
       `What are practical real-world examples of ${topic}?`,
     ],
     sources: [
