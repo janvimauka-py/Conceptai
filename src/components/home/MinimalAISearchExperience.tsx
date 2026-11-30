@@ -30,6 +30,7 @@ import {
   Building2,
 } from 'lucide-react';
 import { exploreConceptAPI, ConceptExplanation } from '../../services/apiClient';
+import { useProgress } from '../../context/ProgressContext';
 import { InteractiveConcept3DViewer } from './InteractiveConcept3DViewer';
 import { FuturisticEarthCanvas } from './FuturisticHomeHeroScene';
 import { NavTab } from '../common/Navbar';
@@ -87,6 +88,7 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
   onNavigate,
   onSelectConceptPrompt,
 }) => {
+  const { recordAIChatEntry, markDailyItemCompleted } = useProgress();
   const [query, setQuery] = useState('');
   const [difficultyLevel, setDifficultyLevel] = useState<'beginner' | 'intermediate' | 'advanced'>('intermediate');
   const [isLoading, setIsLoading] = useState(false);
@@ -172,6 +174,14 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
         setModelName(response.model || 'gemini-3.5-flash-lite');
         setIsGrounded(Boolean(response.grounded));
         setGroundingSources(response.groundingSources || response.concept.groundingSources || []);
+        void recordAIChatEntry({
+          contextEnv: 'concept_search',
+          question: term,
+          answerSummary: response.concept.simpleExplanation,
+          conceptTitle: response.concept.topic,
+          difficultyLevel: level,
+        });
+        void markDailyItemCompleted('technical');
       } else {
         throw new Error('Unable to generate explanation. Please try again.');
       }

@@ -1,11 +1,27 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { UserProfile } from '../types/progress';
-import { supabase, isSupabaseConfigured, getLocalGuestProfile, saveLocalGuestProfile } from '../services/supabaseClient';
+import {
+  supabase,
+  isSupabaseConfigured,
+  getLocalGuestProfile,
+  saveLocalGuestProfile,
+} from '../services/supabaseClient';
+import {
+  DEFAULT_USER_PREFERENCES,
+  clearActiveSessionOnly,
+  deleteAllDataForUser,
+  getActiveLocalSessionProfile,
+  getUserProfileCache,
+  loginLocalAccount,
+  registerLocalAccount,
+  saveLocalAccountProfile,
+} from '../services/userPersistenceService';
 
 interface AuthContextType {
   user: UserProfile | null;
   loading: boolean;
   isGuest: boolean;
+  lastSavedAt: string | null;
   signIn: (email: string, password?: string) => Promise<{ error?: string }>;
   signUp: (
     email: string,
@@ -16,6 +32,7 @@ interface AuthContextType {
   ) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   updateProfile: (updates: Partial<UserProfile>) => Promise<void>;
+  deleteAccount: () => Promise<{ error?: string }>;
   continueAsGuest: () => void;
 }
 
@@ -24,41 +41,92 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+
+  const hydrateSupabaseProfile = async (
+    uid: string,
+    email: string,
+    fallbackMeta?: { display_name?: string; phone?: string; avatar_url?: string }
+  ): Promise<UserProfile> => {
+    const cached = getUserProfileCache(uid);
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', uid)
+          .single();
+
+        if (profile) {
+          const resolved: UserProfile = {
+            id: uid,
+            email: profile.email || email,
+            displayName:
+              profile.display_name ||
+              cached?.displayName ||
+              fallbackMeta?.display_name ||
+              email.split('@')[0] ||
+              'Learner',
+            phone: profile.phone || cached?.phone || fallbackMeta?.phone || '',
+            avatarUrl: profile.avatar_url || cached?.avatarUrl || fallbackMeta?.avatar_url || '',
+            preferredStyle: profile.preferred_style || cached?.preferredStyle || 'cartoon',
+            preferredLevel: profile.preferred_level || cached?.preferredLevel || 'simple',
+            preferences: {
+              ...DEFAULT_USER_PREFERENCES,
+              ...(profile.preferences_json || cached?.preferences || {}),
+            },
+            isGuest: false,
+          };
+          saveLocalAccountProfile(resolved);
+          return resolved;
+        }
+      } catch {
+        // Fallback to cached user profile
+      }
+    }
+
+    return {
+      id: uid,
+      email,
+      displayName:
+        cached?.displayName || fallbackMeta?.display_name || email.split('@')[0] || 'Learner',
+      phone: cached?.phone || fallbackMeta?.phone || '',
+      avatarUrl: cached?.avatarUrl || fallbackMeta?.avatar_url || '',
+      preferredStyle: cached?.preferredStyle || 'cartoon',
+      preferredLevel: cached?.preferredLevel || 'simple',
+      preferences: { ...DEFAULT_USER_PREFERENCES, ...(cached?.preferences || {}) },
+      isGuest: false,
+    };
+  };
 
   useEffect(() => {
     async function initAuth() {
       try {
         if (isSupabaseConfigured && supabase) {
-          const { data: { session } } = await supabase.auth.getSession();
+          const {
+            data: { session },
+          } = await supabase.auth.getSession();
           if (session?.user) {
-            // fetch profile
-            const { data: profile } = await supabase
-              .from('profiles')
-              .select('*')
-              .eq('id', session.user.id)
-              .single();
-
-            setUser({
-              id: session.user.id,
-              email: session.user.email || '',
-              displayName: profile?.display_name || session.user.email?.split('@')[0] || 'Learner',
-              phone: profile?.phone || '',
-              avatarUrl: profile?.avatar_url || '',
-              preferredStyle: profile?.preferred_style || 'cartoon',
-              preferredLevel: profile?.preferred_level || 'simple',
-              isGuest: false,
-            });
+            const hydrated = await hydrateSupabaseProfile(
+              session.user.id,
+              session.user.email || '',
+              session.user.user_metadata
+            );
+            setUser(hydrated);
             setLoading(false);
             return;
           }
         }
       } catch (err) {
-        console.warn('Supabase session lookup error, using guest fallback:', err);
+        console.warn('Supabase session lookup error, falling back:', err);
       }
 
-      // Default to guest profile
-      const guest = getLocalGuestProfile();
-      setUser(guest);
+      const activeLocal = getActiveLocalSessionProfile();
+      if (activeLocal) {
+        setUser(activeLocal);
+      } else {
+        setUser(getLocalGuestProfile());
+      }
       setLoading(false);
     }
 
@@ -71,14 +139,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) return { error: error.message };
         if (data.user) {
-          setUser({
-            id: data.user.id,
-            email: data.user.email || '',
-            displayName: data.user.email?.split('@')[0] || 'Learner',
-            preferredStyle: 'cartoon',
-            preferredLevel: 'simple',
-            isGuest: false,
-          });
+          const hydrated = await hydrateSupabaseProfile(
+            data.user.id,
+            data.user.email || email,
+            data.user.user_metadata
+          );
+          setUser(hydrated);
         }
         return {};
       } catch (err: any) {
@@ -86,17 +152,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    // Local simulated auth if no Supabase credentials configured
-    const localUser: UserProfile = {
-      id: 'user-' + Date.now(),
-      email,
-      displayName: email.split('@')[0] || 'Explorer',
-      preferredStyle: 'cartoon',
-      preferredLevel: 'simple',
-      isGuest: false,
-    };
-    localStorage.setItem('conceptai_user_session', JSON.stringify(localUser));
-    setUser(localUser);
+    const res = loginLocalAccount(email, password);
+    if (res.error || !res.profile) {
+      return { error: res.error || 'Unable to sign in' };
+    }
+    setUser(res.profile);
     return {};
   };
 
@@ -122,16 +182,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         });
         if (error) return { error: error.message };
         if (data.user) {
-          setUser({
+          const newProfile: UserProfile = {
             id: data.user.id,
-            email: data.user.email || '',
+            email: data.user.email || email,
             displayName: displayName || data.user.email?.split('@')[0] || 'Learner',
             phone: phone || '',
             avatarUrl: avatarUrl || '',
             preferredStyle: 'cartoon',
             preferredLevel: 'simple',
+            preferences: { ...DEFAULT_USER_PREFERENCES },
             isGuest: false,
+          };
+          await supabase.from('profiles').upsert({
+            id: newProfile.id,
+            email: newProfile.email,
+            display_name: newProfile.displayName,
+            phone: newProfile.phone,
+            avatar_url: newProfile.avatarUrl,
+            preferred_style: newProfile.preferredStyle,
+            preferred_level: newProfile.preferredLevel,
+            preferences_json: newProfile.preferences,
+            updated_at: new Date().toISOString(),
           });
+          saveLocalAccountProfile(newProfile);
+          setUser(newProfile);
         }
         return {};
       } catch (err: any) {
@@ -139,51 +213,93 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    const localUser: UserProfile = {
-      id: 'user-' + Date.now(),
-      email,
-      displayName: displayName || email.split('@')[0] || 'Explorer',
-      phone: phone || '',
-      avatarUrl: avatarUrl || '',
-      preferredStyle: 'cartoon',
-      preferredLevel: 'simple',
-      isGuest: false,
-    };
-    localStorage.setItem('conceptai_user_session', JSON.stringify(localUser));
-    setUser(localUser);
+    const res = registerLocalAccount({ email, password, displayName, phone, avatarUrl });
+    if (res.error || !res.profile) {
+      return { error: res.error || 'Registration failed' };
+    }
+    setUser(res.profile);
     return {};
   };
 
+  // Clear active session ONLY — never delete any saved user information
   const signOut = async () => {
     if (isSupabaseConfigured && supabase) {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut().catch(() => undefined);
     }
-    localStorage.removeItem('conceptai_user_session');
-    const guest = getLocalGuestProfile();
-    setUser(guest);
+    clearActiveSessionOnly();
+    setUser(getLocalGuestProfile());
   };
 
   const updateProfile = async (updates: Partial<UserProfile>) => {
     if (!user) return;
-    const updated = { ...user, ...updates };
+    const updated: UserProfile = {
+      ...user,
+      ...updates,
+      preferences: updates.preferences
+        ? { ...DEFAULT_USER_PREFERENCES, ...(user.preferences || {}), ...updates.preferences }
+        : user.preferences || { ...DEFAULT_USER_PREFERENCES },
+    };
     setUser(updated);
+    setLastSavedAt(new Date().toISOString());
+
     if (user.isGuest) {
-      saveLocalGuestProfile(updates);
-    } else if (isSupabaseConfigured && supabase) {
-      await supabase
-        .from('profiles')
-        .update({
-          display_name: updated.displayName,
-          preferred_style: updated.preferredStyle,
-          preferred_level: updated.preferredLevel,
-        })
-        .eq('id', user.id);
+      saveLocalGuestProfile(updated);
+    } else {
+      saveLocalAccountProfile(updated);
+      if (isSupabaseConfigured && supabase) {
+        try {
+          await supabase.from('profiles').upsert({
+            id: updated.id,
+            email: updated.email,
+            display_name: updated.displayName,
+            phone: updated.phone || '',
+            avatar_url: updated.avatarUrl || '',
+            preferred_style: updated.preferredStyle,
+            preferred_level: updated.preferredLevel,
+            preferences_json: updated.preferences,
+            updated_at: new Date().toISOString(),
+          });
+        } catch (err) {
+          console.warn('Supabase profile upsert fallback to local user cache:', err);
+        }
+      }
     }
   };
 
+  const deleteAccount = async (): Promise<{ error?: string }> => {
+    if (!user) return {};
+    const targetId = user.id;
+    const targetEmail = user.email;
+
+    if (!user.isGuest && isSupabaseConfigured && supabase) {
+      try {
+        await supabase.from('ai_chat_history').delete().eq('user_id', targetId);
+        await supabase.from('twin_simulations').delete().eq('user_id', targetId);
+        await supabase.from('puzzle_attempts').delete().eq('user_id', targetId);
+        await supabase.from('daily_challenges').delete().eq('user_id', targetId);
+        await supabase.from('user_goals').delete().eq('user_id', targetId);
+        await supabase.from('saved_explanations').delete().eq('user_id', targetId);
+        await supabase.from('profiles').delete().eq('id', targetId);
+        try {
+          await supabase.rpc('delete_user_account');
+        } catch {
+          // RPC optional if not yet migrated in SQL editor
+        }
+        await supabase.auth.signOut().catch(() => undefined);
+      } catch (err: any) {
+        return { error: err?.message || 'Error removing cloud account records' };
+      }
+    }
+
+    deleteAllDataForUser(targetId, user.isGuest ? undefined : targetEmail);
+    clearActiveSessionOnly();
+    setUser(getLocalGuestProfile());
+    return {};
+  };
+
   const continueAsGuest = () => {
-    const guest = getLocalGuestProfile();
-    setUser(guest);
+    clearActiveSessionOnly();
+    setUser(getLocalGuestProfile());
   };
 
   return (
@@ -192,10 +308,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         loading,
         isGuest: Boolean(user?.isGuest),
+        lastSavedAt,
         signIn,
         signUp,
         signOut,
         updateProfile,
+        deleteAccount,
         continueAsGuest,
       }}
     >

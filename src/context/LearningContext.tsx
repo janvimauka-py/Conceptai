@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Storyboard, VisualStyle, ExplanationLevel } from '../types/storyboard';
+import { useAuth } from './AuthContext';
 
 interface LearningContextType {
   visualStyle: VisualStyle;
@@ -29,8 +30,13 @@ interface LearningContextType {
 const LearningContext = createContext<LearningContextType | undefined>(undefined);
 
 export const LearningProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [visualStyle, setVisualStyle] = useState<VisualStyle>('cartoon');
-  const [explanationLevel, setExplanationLevel] = useState<ExplanationLevel>('simple');
+  const { user, updateProfile } = useAuth();
+  const [visualStyle, setVisualStyleState] = useState<VisualStyle>(
+    user?.preferredStyle || 'cartoon'
+  );
+  const [explanationLevel, setExplanationLevelState] = useState<ExplanationLevel>(
+    user?.preferredLevel || 'simple'
+  );
   const [activeStoryboard, setActiveStoryboard] = useState<Storyboard | null>(null);
   const [activeSceneIndex, setActiveSceneIndex] = useState<number>(0);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
@@ -40,6 +46,24 @@ export const LearningProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [showStyleModal, setShowStyleModal] = useState<boolean>(false);
   const [showQuizModal, setShowQuizModal] = useState<boolean>(false);
   const [showShareModal, setShowShareModal] = useState<boolean>(false);
+
+  // Restore saved preferences automatically when user logs in / switches account
+  useEffect(() => {
+    if (user) {
+      setVisualStyleState(user.preferredStyle || 'cartoon');
+      setExplanationLevelState(user.preferredLevel || 'simple');
+    }
+  }, [user?.id, user?.preferredStyle, user?.preferredLevel]);
+
+  const setVisualStyle = (style: VisualStyle) => {
+    setVisualStyleState(style);
+    updateProfile({ preferredStyle: style });
+  };
+
+  const setExplanationLevel = (level: ExplanationLevel) => {
+    setExplanationLevelState(level);
+    updateProfile({ preferredLevel: level });
+  };
 
   return (
     <LearningContext.Provider

@@ -3,6 +3,7 @@ import { X, Send, Sparkles, Bot, Loader2, AlertCircle, ShieldCheck, ArrowRight }
 import { TwinEnvironmentId } from '../../types/digitalTwin';
 import { getEnvironmentMetadata } from '../../services/simulationEngines/environmentsCatalog';
 import { exploreConceptAPI, ConceptExplanation } from '../../services/apiClient';
+import { useProgress } from '../../context/ProgressContext';
 
 interface AIAssistantDrawerProps {
   isOpen: boolean;
@@ -84,6 +85,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
   onClose,
   activeEnvironment,
 }) => {
+  const { aiChatHistory, recordAIChatEntry } = useProgress();
   const [question, setQuestion] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -117,6 +119,13 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
         : trimmed;
       const res = await exploreConceptAPI(contextualTopic, 'intermediate');
       setAnswer(res.concept);
+      await recordAIChatEntry({
+        contextEnv: activeEnvironment || 'general',
+        question: trimmed,
+        answerSummary: res.concept.simpleExplanation,
+        conceptTitle: res.concept.topic,
+        difficultyLevel: 'intermediate',
+      });
     } catch (err: any) {
       setError(err?.message || 'Unable to reach Gemini AI service right now. Please retry.');
     } finally {
@@ -286,6 +295,33 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
                   </div>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Persistent User Chat History */}
+          {aiChatHistory.length > 0 && (
+            <div className="space-y-2 pt-3 border-t border-slate-200">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Saved Conversation History ({aiChatHistory.length})
+              </p>
+              <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                {aiChatHistory.slice(0, 8).map((chat) => (
+                  <button
+                    key={chat.id}
+                    type="button"
+                    onClick={() => handleAsk(chat.question)}
+                    className="w-full text-left p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200 text-xs space-y-1 transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-slate-900 line-clamp-1">{chat.question}</span>
+                      <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                        {chat.createdAt.split('T')[0]}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 line-clamp-2">{chat.answerSummary}</p>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>

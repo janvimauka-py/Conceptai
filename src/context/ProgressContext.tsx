@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
+  AIChatHistoryEntry,
   AnalyticsSummary,
   DailyChallengeStatus,
   UserLearningGoal,
@@ -8,30 +9,40 @@ import {
 } from '../types/progress';
 import { PuzzleAttemptRecord, PuzzleCategory, DifficultyLevel } from '../types/puzzles';
 import { useAuth } from './AuthContext';
+import { supabase, isSupabaseConfigured } from '../services/supabaseClient';
 import {
-  supabase,
-  isSupabaseConfigured,
-  getLocalGuestAttempts,
-  saveLocalGuestAttempt,
-  getLocalGuestGoals,
-  saveLocalGuestGoals,
-  getLocalCompletedQuestionIds,
-  saveLocalCompletedQuestionId,
-  getLocalQuizHistory,
-  saveLocalQuizHistory,
-  getLocalTwinSimulations,
-  saveLocalTwinSimulation,
-} from '../services/supabaseClient';
+  getUserAIChatHistory,
+  getUserAttempts,
+  getUserCompletedQuestionIds,
+  getUserDailyStatus,
+  getUserGoals,
+  getUserQuizHistory,
+  getUserTwinSimulations,
+  saveUserAIChatEntry,
+  saveUserAttempt,
+  saveUserCompletedQuestionId,
+  saveUserDailyStatus,
+  saveUserGoals,
+  saveUserQuizHistory,
+  saveUserTwinSimulation,
+  setUserAIChatHistoryCache,
+  setUserAttemptsCache,
+  setUserTwinSimulationsCache,
+} from '../services/userPersistenceService';
 
 interface ProgressContextType {
   analytics: AnalyticsSummary;
   goals: UserLearningGoal;
   dailyStatus: DailyChallengeStatus;
   twinSimulations: TwinSimulationRecord[];
+  aiChatHistory: AIChatHistoryEntry[];
   recordAttempt: (attempt: Omit<PuzzleAttemptRecord, 'id' | 'completedAt'>) => Promise<void>;
   recordQuizCompletion: (quiz: Omit<QuizHistoryRecord, 'id' | 'completedAt'>) => Promise<void>;
   recordTwinSimulation: (
     sim: Omit<TwinSimulationRecord, 'id' | 'savedAt'>
+  ) => Promise<void>;
+  recordAIChatEntry: (
+    entry: Omit<AIChatHistoryEntry, 'id' | 'createdAt'>
   ) => Promise<void>;
   updateGoals: (newGoals: Partial<UserLearningGoal>) => Promise<void>;
   markDailyItemCompleted: (type: 'logical' | 'technical' | 'math') => Promise<void>;
@@ -43,8 +54,8 @@ const defaultAnalytics: AnalyticsSummary = {
   totalCorrect: 0,
   accuracyPercentage: 0,
   averageSolvingTimeSeconds: 0,
-  currentStreak: 1,
-  longestStreak: 1,
+  currentStreak: 0,
+  longestStreak: 0,
   categoryStats: {
     number_patterns: { attempted: 0, correct: 0 },
     logical_puzzles: { attempted: 0, correct: 0 },
@@ -70,28 +81,34 @@ const ProgressContext = createContext<ProgressContextType | undefined>(undefined
 
 export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
-  const [analytics, setAnalytics] = useState<AnalyticsSummary>(defaultAnalytics);
-  const [goals, setGoals] = useState<UserLearningGoal>(getLocalGuestGoals());
-  const [twinSimulations, setTwinSimulations] = useState<TwinSimulationRecord[]>(() =>
-    getLocalTwinSimulations()
-  );
-  const [dailyStatus, setDailyStatus] = useState<DailyChallengeStatus>({
-    date: new Date().toISOString().split('T')[0],
-    logicalPuzzleCompleted: false,
-    technicalConceptCompleted: false,
-    mathChallengeCompleted: false,
-  });
+  const activeUserId = user?.id || 'guest-student-01';
+  const todayDateStr = new Date().toISOString().split('T')[0];
 
-  const calculateAnalyticsFromAttempts = (attempts: PuzzleAttemptRecord[]): AnalyticsSummary => {
-    const completedQuestionIds = getLocalCompletedQuestionIds();
-    const quizHistory = getLocalQuizHistory();
+  const [analytics, setAnalytics] = useState<AnalyticsSummary>(defaultAnalytics);
+  const [goals, setGoals] = useState<UserLearningGoal>(() => getUserGoals(activeUserId));
+  const [twinSimulations, setTwinSimulations] = useState<TwinSimulationRecord[]>(() =>
+    getUserTwinSimulations(activeUserId)
+  );
+  const [aiChatHistory, setAiChatHistory] = useState<AIChatHistoryEntry[]>(() =>
+    getUserAIChatHistory(activeUserId)
+  );
+  const [dailyStatus, setDailyStatus] = useState<DailyChallengeStatus>(() =>
+    getUserDailyStatus(activeUserId, todayDateStr)
+  );
+
+  const calculateAnalyticsFromAttempts = (
+    attempts: PuzzleAttemptRecord[],
+    uid: string
+  ): AnalyticsSummary => {
+    const completedQuestionIds = getUserCompletedQuestionIds(uid);
+    const quizHistory = getUserQuizHistory(uid);
 
     if (!attempts || attempts.length === 0) {
       return {
         ...defaultAnalytics,
         completedQuestionIds,
         quizHistory,
-        recentActivity: [{ date: new Date().toISOString().split('T')[0], count: 0 }],
+        recentActivity: [],
       };
     }
 
@@ -148,12 +165,12 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         id: a.id,
         question: a.puzzleId,
         category: a.category,
-        userAnswer: 'Incorrect move',
-        correctAnswer: 'Target state',
+        userAnswer: 'Incorrect submission',
+        correctAnswer: 'Verified target solution',
         explanation: a.mistakeDetails || 'Review step-by-step logic and rules',
         date: a.completedAt.split('T')[0],
       }))
-      .slice(0, 10);
+      .slice(0, 15);
 
     const activityMap: Record<string, number> = {};
     attempts.forEach((a) => {
@@ -165,13 +182,15 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       .map(([date, count]) => ({ date, count }))
       .sort((a, b) => a.date.localeCompare(b.date));
 
+    const activeDays = Object.keys(activityMap).length;
+
     return {
       totalAttempted,
       totalCorrect,
       accuracyPercentage,
       averageSolvingTimeSeconds,
-      currentStreak: Math.max(1, Object.keys(activityMap).length),
-      longestStreak: Math.max(1, Object.keys(activityMap).length),
+      currentStreak: activeDays,
+      longestStreak: activeDays,
       categoryStats,
       difficultyStats,
       weakTopics: weakTopics.length ? weakTopics : ['Puzzles in progress'],
@@ -184,22 +203,53 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const refreshStats = async () => {
-    if (!user) return;
-    if (user.isGuest || !isSupabaseConfigured || !supabase) {
-      const attempts = getLocalGuestAttempts();
-      setAnalytics(calculateAnalyticsFromAttempts(attempts));
+    const uid = user?.id || 'guest-student-01';
+    setGoals(getUserGoals(uid));
+    setDailyStatus(getUserDailyStatus(uid, todayDateStr));
+    setTwinSimulations(getUserTwinSimulations(uid));
+    setAiChatHistory(getUserAIChatHistory(uid));
+
+    if (!user || user.isGuest || !isSupabaseConfigured || !supabase) {
+      const localAttempts = getUserAttempts(uid);
+      setAnalytics(calculateAnalyticsFromAttempts(localAttempts, uid));
       return;
     }
 
     try {
-      const { data, error } = await supabase
-        .from('puzzle_attempts')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
+      const [attRes, simRes, goalRes, dailyRes, chatRes] = await Promise.all([
+        supabase
+          .from('puzzle_attempts')
+          .select('*')
+          .eq('user_id', uid)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('twin_simulations')
+          .select('*')
+          .eq('user_id', uid)
+          .order('created_at', { ascending: false })
+          .limit(80),
+        supabase
+          .from('user_goals')
+          .select('*')
+          .eq('user_id', uid)
+          .order('updated_at', { ascending: false })
+          .limit(1),
+        supabase
+          .from('daily_challenges')
+          .select('*')
+          .eq('user_id', uid)
+          .eq('challenge_date', todayDateStr)
+          .limit(1),
+        supabase
+          .from('ai_chat_history')
+          .select('*')
+          .eq('user_id', uid)
+          .order('created_at', { ascending: false })
+          .limit(80),
+      ]);
 
-      if (error) throw error;
-      const mappedAttempts: PuzzleAttemptRecord[] = (data || []).map((row: any) => ({
+      if (attRes.error) throw attRes.error;
+      const mappedAttempts: PuzzleAttemptRecord[] = (attRes.data || []).map((row: any) => ({
         id: row.id,
         puzzleId: row.puzzle_id,
         category: row.puzzle_category,
@@ -211,37 +261,91 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         completedAt: row.created_at,
         mistakeDetails: row.mistake_details?.note,
       }));
+      setUserAttemptsCache(uid, mappedAttempts);
+      setAnalytics(calculateAnalyticsFromAttempts(mappedAttempts, uid));
 
-      setAnalytics(calculateAnalyticsFromAttempts(mappedAttempts));
+      if (!simRes.error && simRes.data) {
+        const mappedSims: TwinSimulationRecord[] = simRes.data.map((row: any) => ({
+          id: row.id,
+          environmentId: row.environment_id,
+          environmentName: row.environment_name,
+          eventId: row.event_id,
+          solutionsApplied: row.solutions_applied || [],
+          severity: row.severity,
+          summaryNote: row.summary_note || '',
+          savedAt: row.created_at,
+        }));
+        setUserTwinSimulationsCache(uid, mappedSims);
+        setTwinSimulations(mappedSims);
+      }
+
+      if (!goalRes.error && goalRes.data && goalRes.data[0]) {
+        const g = goalRes.data[0];
+        const hydratedGoal: UserLearningGoal = {
+          logicalQuestionsTarget: g.logical_target ?? 5,
+          technicalConceptsTarget: g.technical_target ?? 3,
+          interactiveLessonsTarget: g.lessons_target ?? 1,
+          reviewMistakesTarget: g.review_mistakes_target ?? 1,
+        };
+        saveUserGoals(uid, hydratedGoal);
+        setGoals(hydratedGoal);
+      }
+
+      if (!dailyRes.error && dailyRes.data && dailyRes.data[0]) {
+        const d = dailyRes.data[0];
+        const hydratedDaily: DailyChallengeStatus = {
+          date: d.challenge_date,
+          logicalPuzzleCompleted: Boolean(d.logical_puzzle_completed),
+          technicalConceptCompleted: Boolean(d.technical_concept_completed),
+          mathChallengeCompleted: Boolean(d.math_challenge_completed),
+        };
+        saveUserDailyStatus(uid, hydratedDaily);
+        setDailyStatus(hydratedDaily);
+      }
+
+      if (!chatRes.error && chatRes.data) {
+        const mappedChats: AIChatHistoryEntry[] = chatRes.data.map((row: any) => ({
+          id: row.id,
+          contextEnv: row.context_env || 'general',
+          question: row.question,
+          answerSummary: row.answer_summary,
+          conceptTitle: row.concept_title,
+          difficultyLevel: row.difficulty_level,
+          createdAt: row.created_at,
+        }));
+        setUserAIChatHistoryCache(uid, mappedChats);
+        setAiChatHistory(mappedChats);
+      }
     } catch (err) {
-      console.warn('Error fetching Supabase attempts, falling back:', err);
-      const attempts = getLocalGuestAttempts();
-      setAnalytics(calculateAnalyticsFromAttempts(attempts));
+      console.warn('Error fetching Supabase user progress, loading local cache:', err);
+      const localAttempts = getUserAttempts(uid);
+      setAnalytics(calculateAnalyticsFromAttempts(localAttempts, uid));
     }
   };
 
   useEffect(() => {
     refreshStats();
-  }, [user]);
+  }, [user?.id, user?.isGuest]);
 
   const recordAttempt = async (attemptData: Omit<PuzzleAttemptRecord, 'id' | 'completedAt'>) => {
+    const uid = user?.id || 'guest-student-01';
     const fullAttempt: PuzzleAttemptRecord = {
       ...attemptData,
       id: 'att-' + Date.now(),
       completedAt: new Date().toISOString(),
     };
 
-    saveLocalCompletedQuestionId(attemptData.puzzleId);
+    saveUserCompletedQuestionId(uid, attemptData.puzzleId);
+    saveUserAttempt(uid, fullAttempt);
 
     if (!user || user.isGuest || !isSupabaseConfigured || !supabase) {
-      saveLocalGuestAttempt(fullAttempt);
       await refreshStats();
       return;
     }
 
     try {
       await supabase.from('puzzle_attempts').insert({
-        user_id: user.id,
+        user_id: uid,
         puzzle_id: fullAttempt.puzzleId,
         puzzle_category: fullAttempt.category,
         difficulty: fullAttempt.difficulty,
@@ -251,40 +355,39 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         hints_used: fullAttempt.hintsUsed,
         mistake_details: fullAttempt.mistakeDetails ? { note: fullAttempt.mistakeDetails } : null,
       });
-      await refreshStats();
     } catch (err) {
-      console.error('Failed to save to Supabase, saving locally:', err);
-      saveLocalGuestAttempt(fullAttempt);
-      await refreshStats();
+      console.warn('Supabase puzzle_attempts insert cached locally:', err);
     }
+    await refreshStats();
   };
 
   const recordQuizCompletion = async (quizData: Omit<QuizHistoryRecord, 'id' | 'completedAt'>) => {
+    const uid = user?.id || 'guest-student-01';
     const fullRecord: QuizHistoryRecord = {
       ...quizData,
       id: 'quiz-' + Date.now(),
       completedAt: new Date().toISOString(),
     };
-
-    saveLocalQuizHistory(fullRecord);
+    saveUserQuizHistory(uid, fullRecord);
     await refreshStats();
   };
 
   const recordTwinSimulation = async (
     sim: Omit<TwinSimulationRecord, 'id' | 'savedAt'>
   ) => {
+    const uid = user?.id || 'guest-student-01';
     const fullRecord: TwinSimulationRecord = {
       ...sim,
       id: 'twin-' + Date.now(),
       savedAt: new Date().toISOString(),
     };
-    saveLocalTwinSimulation(fullRecord);
-    setTwinSimulations(getLocalTwinSimulations());
+    saveUserTwinSimulation(uid, fullRecord);
+    setTwinSimulations(getUserTwinSimulations(uid));
 
     if (user && !user.isGuest && isSupabaseConfigured && supabase) {
       try {
         await supabase.from('twin_simulations').insert({
-          user_id: user.id,
+          user_id: uid,
           environment_id: fullRecord.environmentId,
           environment_name: fullRecord.environmentName,
           event_id: fullRecord.eventId,
@@ -293,28 +396,93 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           summary_note: fullRecord.summaryNote,
         });
       } catch (err) {
-        console.warn('Supabase twin_simulations save fallback to localStorage:', err);
+        console.warn('Supabase twin_simulations insert cached locally:', err);
+      }
+    }
+  };
+
+  const recordAIChatEntry = async (
+    entry: Omit<AIChatHistoryEntry, 'id' | 'createdAt'>
+  ) => {
+    const uid = user?.id || 'guest-student-01';
+    const fullEntry: AIChatHistoryEntry = {
+      ...entry,
+      id: 'chat-' + Date.now(),
+      createdAt: new Date().toISOString(),
+    };
+    saveUserAIChatEntry(uid, fullEntry);
+    setAiChatHistory(getUserAIChatHistory(uid));
+
+    if (user && !user.isGuest && isSupabaseConfigured && supabase) {
+      try {
+        await supabase.from('ai_chat_history').insert({
+          user_id: uid,
+          context_env: fullEntry.contextEnv,
+          question: fullEntry.question,
+          answer_summary: fullEntry.answerSummary,
+          concept_title: fullEntry.conceptTitle || '',
+          difficulty_level: fullEntry.difficultyLevel || 'intermediate',
+        });
+      } catch (err) {
+        console.warn('Supabase ai_chat_history insert cached locally:', err);
       }
     }
   };
 
   const updateGoals = async (newGoals: Partial<UserLearningGoal>) => {
+    const uid = user?.id || 'guest-student-01';
     const updated = { ...goals, ...newGoals };
     setGoals(updated);
-    saveLocalGuestGoals(updated);
+    saveUserGoals(uid, updated);
+
+    if (user && !user.isGuest && isSupabaseConfigured && supabase) {
+      try {
+        await supabase.from('user_goals').upsert(
+          {
+            user_id: uid,
+            logical_target: updated.logicalQuestionsTarget,
+            technical_target: updated.technicalConceptsTarget,
+            lessons_target: updated.interactiveLessonsTarget,
+            review_mistakes_target: updated.reviewMistakesTarget,
+            active_date: todayDateStr,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'user_id,active_date' }
+        );
+      } catch (err) {
+        console.warn('Supabase user_goals upsert cached locally:', err);
+      }
+    }
   };
 
   const markDailyItemCompleted = async (type: 'logical' | 'technical' | 'math') => {
-    setDailyStatus((prev) => {
-      const updated = {
-        ...prev,
-        logicalPuzzleCompleted: type === 'logical' ? true : prev.logicalPuzzleCompleted,
-        technicalConceptCompleted: type === 'technical' ? true : prev.technicalConceptCompleted,
-        mathChallengeCompleted: type === 'math' ? true : prev.mathChallengeCompleted,
-      };
-      localStorage.setItem('conceptai_daily_' + prev.date, JSON.stringify(updated));
-      return updated;
-    });
+    const uid = user?.id || 'guest-student-01';
+    const updated: DailyChallengeStatus = {
+      ...dailyStatus,
+      logicalPuzzleCompleted: type === 'logical' ? true : dailyStatus.logicalPuzzleCompleted,
+      technicalConceptCompleted: type === 'technical' ? true : dailyStatus.technicalConceptCompleted,
+      mathChallengeCompleted: type === 'math' ? true : dailyStatus.mathChallengeCompleted,
+    };
+    setDailyStatus(updated);
+    saveUserDailyStatus(uid, updated);
+
+    if (user && !user.isGuest && isSupabaseConfigured && supabase) {
+      try {
+        await supabase.from('daily_challenges').upsert(
+          {
+            user_id: uid,
+            challenge_date: updated.date,
+            logical_puzzle_completed: updated.logicalPuzzleCompleted,
+            technical_concept_completed: updated.technicalConceptCompleted,
+            math_challenge_completed: updated.mathChallengeCompleted,
+            completed_at: new Date().toISOString(),
+          },
+          { onConflict: 'user_id,challenge_date' }
+        );
+      } catch (err) {
+        console.warn('Supabase daily_challenges upsert cached locally:', err);
+      }
+    }
   };
 
   return (
@@ -324,9 +492,11 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         goals,
         dailyStatus,
         twinSimulations,
+        aiChatHistory,
         recordAttempt,
         recordQuizCompletion,
         recordTwinSimulation,
+        recordAIChatEntry,
         updateGoals,
         markDailyItemCompleted,
         refreshStats,

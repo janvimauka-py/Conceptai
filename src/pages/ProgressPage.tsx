@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useProgress } from '../context/ProgressContext';
-import { getLocalGuestAttempts } from '../services/supabaseClient';
+import { useAuth } from '../context/AuthContext';
+import { getUserAttempts } from '../services/userPersistenceService';
 import { PuzzleAttemptRecord } from '../types/puzzles';
 import {
   CalendarClock3DIcon,
@@ -21,15 +22,16 @@ import {
 
 export const ProgressPage: React.FC = () => {
   const { analytics, twinSimulations } = useProgress();
+  const { user } = useAuth();
   const [activeCardId, setActiveCardId] = useState<ProgressCardId | null>(null);
 
   const allAttempts: PuzzleAttemptRecord[] = useMemo(() => {
     try {
-      return getLocalGuestAttempts();
+      return getUserAttempts(user?.id || 'guest-student-01');
     } catch {
       return [];
     }
-  }, [analytics.totalAttempted]);
+  }, [user?.id, analytics.totalAttempted]);
 
   const totalIncorrect = Math.max(0, analytics.totalAttempted - analytics.totalCorrect);
   const hasAnyActivity =

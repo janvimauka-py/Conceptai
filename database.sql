@@ -7,9 +7,11 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID REFERENCES auth.users ON DELETE CASCADE PRIMARY KEY,
   email TEXT NOT NULL,
   display_name TEXT,
+  phone TEXT,
   avatar_url TEXT,
   preferred_style TEXT DEFAULT 'cartoon',
   preferred_level TEXT DEFAULT 'simple',
+  preferences_json JSONB DEFAULT '{}'::jsonb,
   streak_count INTEGER DEFAULT 0,
   last_active_date DATE,
   created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -113,3 +115,44 @@ ALTER TABLE public.twin_simulations ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Users can manage their twin simulations"
 ON public.twin_simulations FOR ALL USING (auth.uid() = user_id);
+
+-- 7. AI Assistant & Concept Search Chat History
+CREATE TABLE IF NOT EXISTS public.ai_chat_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES auth.users ON DELETE CASCADE NOT NULL,
+  context_env TEXT DEFAULT 'general',
+  question TEXT NOT NULL,
+  answer_summary TEXT NOT NULL,
+  concept_title TEXT,
+  difficulty_level TEXT DEFAULT 'intermediate',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.ai_chat_history ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can manage their AI chat history"
+ON public.ai_chat_history FOR ALL USING (auth.uid() = user_id);
+
+-- 8. Secure Self-Service Account & Data Deletion Function
+CREATE OR REPLACE FUNCTION public.delete_user_account()
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  uid UUID := auth.uid();
+BEGIN
+  IF uid IS NULL THEN
+    RAISE EXCEPTION 'Not authenticated';
+  END IF;
+  DELETE FROM public.ai_chat_history WHERE user_id = uid;
+  DELETE FROM public.twin_simulations WHERE user_id = uid;
+  DELETE FROM public.puzzle_attempts WHERE user_id = uid;
+  DELETE FROM public.daily_challenges WHERE user_id = uid;
+  DELETE FROM public.user_goals WHERE user_id = uid;
+  DELETE FROM public.saved_explanations WHERE user_id = uid;
+  DELETE FROM public.profiles WHERE id = uid;
+  DELETE FROM auth.users WHERE id = uid;
+END;
+$$;

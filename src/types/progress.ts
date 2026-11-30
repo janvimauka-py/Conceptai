@@ -1,5 +1,12 @@
 import { PuzzleCategory, DifficultyLevel } from './puzzles';
 
+export interface UserPreferences {
+  notificationsEnabled: boolean;
+  soundEffects: boolean;
+  autoSaveEnabled: boolean;
+  reducedMotion: boolean;
+}
+
 export interface UserProfile {
   id: string;
   email: string;
@@ -8,7 +15,18 @@ export interface UserProfile {
   phone?: string;
   preferredStyle: 'cartoon' | 'minimal' | 'chalkboard' | 'realistic';
   preferredLevel: 'simple' | 'detailed';
+  preferences?: UserPreferences;
   isGuest?: boolean;
+}
+
+export interface AIChatHistoryEntry {
+  id: string;
+  contextEnv: string;
+  question: string;
+  answerSummary: string;
+  conceptTitle?: string;
+  difficultyLevel?: string;
+  createdAt: string;
 }
 
 export interface UserLearningGoal {
