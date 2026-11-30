@@ -1650,6 +1650,17 @@ Return ONLY valid JSON adhering exactly to these 7 string fields:
   });
 });
 
+// Ensure all unmatched /api requests ALWAYS return JSON, never HTML
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'API route not found' });
+});
+
+// Global Express error handler returning structured JSON
+app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error('[ConceptAI Server Error]:', err);
+  res.status(500).json({ error: err?.message || 'Internal server error' });
+});
+
 // Serve production Vite build (dist/) when hosted as a full-stack service (e.g. Render)
 const distDir = path.join(process.cwd(), 'dist');
 if (fs.existsSync(path.join(distDir, 'index.html'))) {

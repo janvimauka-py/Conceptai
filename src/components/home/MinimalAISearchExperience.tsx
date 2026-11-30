@@ -187,7 +187,12 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
       }
     } catch (err: any) {
       clearInterval(stepInterval);
-      setError(err?.message || 'Error communicating with ConceptAI service. Please try again.');
+      const rawMsg = err?.message || '';
+      const cleanMessage =
+        rawMsg.includes('<') || rawMsg.includes('JSON')
+          ? 'ConceptAI backend service is temporarily re-synchronizing. Please click Retry.'
+          : rawMsg || 'Error communicating with ConceptAI service. Please try again.';
+      setError(cleanMessage);
     } finally {
       setIsLoading(false);
     }

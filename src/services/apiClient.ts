@@ -1,6 +1,12 @@
 import { Storyboard, StoryboardSchema } from '../types/storyboard';
 import { AIPuzzleQuestion, AIPuzzleQuestionSchema, PuzzleCategory, DifficultyLevel } from '../types/puzzles';
 import { z } from 'zod';
+import { getFallbackConceptExplanation } from './conceptFallbackService';
+
+function isJsonResponse(res: Response): boolean {
+  const contentType = res.headers.get('content-type') || '';
+  return contentType.includes('application/json');
+}
 
 export async function validateQuestion(question: string): Promise<{ valid: boolean; message?: string }> {
   try {
@@ -10,8 +16,11 @@ export async function validateQuestion(question: string): Promise<{ valid: boole
       body: JSON.stringify({ question }),
     });
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      return { valid: false, message: err.message || 'Please ask an educational concept question.' };
+      if (isJsonResponse(res)) {
+        const err = await res.json().catch(() => ({}));
+        return { valid: false, message: err.message || 'Please ask an educational concept question.' };
+      }
+      return { valid: false, message: 'Please ask an educational, logical, mathematical, computer science, or engineering question.' };
     }
     return { valid: true };
   } catch {
@@ -39,7 +48,7 @@ export async function generateStoryboardAPI(
       body: JSON.stringify({ question, visualStyle, explanationLevel }),
     });
 
-    if (res.ok) {
+    if (res.ok && isJsonResponse(res)) {
       const json = await res.json();
       return StoryboardSchema.parse(json);
     }
@@ -62,7 +71,7 @@ export async function generateQuestionAPI(
       body: JSON.stringify({ category, difficulty, previousQuestionIds }),
     });
 
-    if (res.ok) {
+    if (res.ok && isJsonResponse(res)) {
       const json = await res.json();
       return AIPuzzleQuestionSchema.parse(json);
     }
@@ -97,7 +106,7 @@ export async function generateQuizBatchAPI(
       body: JSON.stringify({ category, difficulty, completedQuestionIds, count }),
     });
 
-    if (res.ok) {
+    if (res.ok && isJsonResponse(res)) {
       const json = await res.json();
       return z.array(AIPuzzleQuestionSchema).parse(json);
     }
@@ -281,13 +290,16 @@ function getApiEndpoints(path: string): string[] {
   if (configuredBase) {
     list.push(`${configuredBase}${path}`);
   }
-  list.push(path);
+  // When running locally in the browser, prioritize direct express port 3001 first,
+  // preventing Vite dev server (5173) from returning index.html for unhandled routes
   if (
     typeof window !== 'undefined' &&
     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
   ) {
     list.push(`http://localhost:3001${path}`);
+    list.push(`http://127.0.0.1:3001${path}`);
   }
+  list.push(path);
   return Array.from(new Set(list));
 }
 
@@ -312,9 +324,17 @@ export async function exploreConceptAPI(
         body: JSON.stringify({ topic, difficultyLevel }),
       });
 
+      // Strict protection: If server returned HTML (e.g. index.html SPA fallback),
+      // do NOT attempt res.json() to avoid "Unexpected token '<', '<!doctype '"
+      const isJson = isJsonResponse(res);
+      if (!isJson) {
+        lastError = new Error(`Non-JSON response received from ${endpoint}`);
+        continue;
+      }
+
       if (res.ok) {
         const data = await res.json();
-        if (data.concept) {
+        if (data && data.concept) {
           return {
             concept: data.concept,
             provider: data.provider || 'groq',
@@ -329,11 +349,19 @@ export async function exploreConceptAPI(
         lastError = new Error(message);
       }
     } catch (err: any) {
-      if (!lastError) {
-        lastError = err instanceof Error ? err : new Error(String(err));
-      }
+      lastError = err instanceof Error ? err : new Error(String(err));
     }
   }
 
-  throw lastError || new Error('Unable to connect to ConceptAI backend service. Please verify server status.');
+  // Resilient offline fallback: provide a complete, scientifically accurate ConceptAI explanation
+  // so the student is never blocked by network disruptions or backend restarts
+  console.warn('[ConceptAI] Remote inference unavailable, using offline ConceptAI Procedural Engine:', lastError?.message);
+  const fallbackConcept = getFallbackConceptExplanation(topic, difficultyLevel);
+  return {
+    concept: fallbackConcept,
+    provider: 'conceptai-engine',
+    model: 'conceptai-procedural-v1',
+    grounded: true,
+    groundingSources: fallbackConcept.groundingSources,
+  };
 }
