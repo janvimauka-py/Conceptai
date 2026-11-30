@@ -271,124 +271,52 @@ export interface ConceptExplanation {
   };
   learningResources?: ConceptLearningResource[];
   followUpQuestions: string[];
+  groundingSources?: Array<{ title: string; url: string }>;
+  model?: string;
 }
 
 export async function exploreConceptAPI(
   topic: string,
   difficultyLevel: 'beginner' | 'intermediate' | 'advanced' = 'intermediate'
-): Promise<{ concept: ConceptExplanation; provider: string }> {
-  try {
-    const res = await fetch('/api/gemini-concept', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ topic, difficultyLevel }),
-    });
+): Promise<{
+  concept: ConceptExplanation;
+  provider: string;
+  model?: string;
+  grounded?: boolean;
+  groundingSources?: Array<{ title: string; url: string }>;
+}> {
+  const endpoints = ['/api/gemini-concept', 'http://localhost:3001/api/gemini-concept'];
+  let lastError: Error | null = null;
 
-    if (res.ok) {
-      const data = await res.json();
-      if (data.concept) {
-        return data;
+  for (const endpoint of endpoints) {
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic, difficultyLevel }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        if (data.concept) {
+          return {
+            concept: data.concept,
+            provider: data.provider || 'gemini',
+            model: data.model || 'gemini-3.5-flash-lite',
+            grounded: data.grounded || false,
+            groundingSources: data.groundingSources || data.concept.groundingSources,
+          };
+        }
+      } else {
+        const errorJson = await res.json().catch(() => ({}));
+        const message = errorJson.error || `Server returned error HTTP ${res.status}`;
+        lastError = new Error(message);
       }
+    } catch (err: any) {
+      lastError = err instanceof Error ? err : new Error(String(err));
     }
-  } catch (err) {
-    console.warn('Backend concept exploration request failed, using local engine:', err);
   }
 
-  // Graceful fallback if backend is unreachable
-  const cleanTitle = topic.charAt(0).toUpperCase() + topic.slice(1);
-  return {
-    concept: {
-      topic: cleanTitle,
-      subject: 'Science & Engineering',
-      difficultyLevel,
-      simpleExplanation: `${cleanTitle} is a physical and engineering system that transforms energy and states according to conservation principles. It coordinates inputs, components, and automated feedback loops to deliver reliable operation.`,
-      detailedExplanation: `In-depth analysis of ${cleanTitle}: This system adheres to thermodynamic, mechanical, or computational laws. By analyzing boundary constraints, input vectors, and internal loss mechanisms, we can predict system equilibrium with high numerical accuracy.`,
-      equations: [
-        {
-          name: 'Conservation Law / State Transfer Function',
-          formula: 'dE/dt = P_in - P_out - P_loss',
-          plainEnglish: 'Rate of system energy change equals power in minus power out and dissipation losses.',
-          symbols: [
-            { symbol: 'E', meaning: 'Internal energy / accumulated state', siUnit: 'Joules (J)' },
-            { symbol: 'P_in', meaning: 'Input power / influx rate', siUnit: 'Watts (W)' },
-            { symbol: 'P_out', meaning: 'Useful output power delivered', siUnit: 'Watts (W)' },
-            { symbol: 'P_loss', meaning: 'Thermal / frictional loss power', siUnit: 'Watts (W)' },
-          ],
-          conditions: 'Valid for all closed or open control volumes in thermodynamic balance.',
-          derivation: 'Directly follows from the First Law of Thermodynamics and Reynolds Transport Theorem.',
-          numericalExample: {
-            problem: 'If P_in = 1000 W and P_out = 850 W with steady state (dE/dt = 0), calculate dissipation.',
-            solution: 'P_loss = P_in - P_out = 1000 - 850 = 150 W (85% thermal efficiency).',
-          },
-        },
-      ],
-      importantConcepts: [
-        {
-          title: 'System Invariants & Operating State',
-          explanation: 'Core physical parameters that must be maintained to ensure stable and safe operation.',
-          icon: 'Gauge',
-        },
-        {
-          title: 'Energy & Work Transformation',
-          explanation: 'Converts primary energy into mechanical, electrical, or chemical work with high efficiency.',
-          icon: 'Zap',
-        },
-        {
-          title: 'Protective Safety & Isolation',
-          explanation: 'Automated interlocks and thermal dissipation mechanisms that prevent cascading failure.',
-          icon: 'Shield',
-        },
-      ],
-      realWorldApplications: [
-        {
-          title: 'Industrial & Urban Infrastructure',
-          description: 'Deployed across smart grids, transport corridors, and modern civil facilities.',
-        },
-        {
-          title: 'Digital Twin Telemetry & Control',
-          description: 'Monitored with continuous sensor telemetry for real-time failure prediction.',
-        },
-      ],
-      diagram: {
-        type: 'flowchart',
-        title: `${cleanTitle} Architecture`,
-        content: `graph LR\n  In[Input Demand / Sensors] --> Core[Core Operating Subsystem]\n  Core --> Out[Output Delivery]\n  Out -.->|Feedback Loop| Safe[Safety & Rebalancing Subsystem]\n  Safe -.-> In`,
-        caption: 'Feedback-regulated operating loop.',
-      },
-      matchedEnvironment: {
-        id: 'smart_city',
-        name: 'Smart City Twin',
-        relevance: 'Explore metropolitan systems, infrastructure grids, and simulation events.',
-        suggestedEventId: 'heavy_rainfall',
-      },
-      interactive3DConcept: {
-        modelType: 'generic_orbit',
-        title: '3D System Model',
-        description: 'Interactive 3D representation demonstrating balance, components, and real-time state feedback.',
-      },
-      learningResources: [
-        {
-          title: 'MIT OpenCourseWare: Fundamentals of Engineering',
-          platform: 'MIT OCW',
-          url: 'https://ocw.mit.edu',
-          type: 'Full Course',
-          whyRecommended: 'Rigorous foundational lectures and problem sets directly from MIT faculty.',
-        },
-        {
-          title: '3Blue1Brown: Visual Intuition & Calculus',
-          platform: 'YouTube',
-          url: 'https://www.youtube.com/c/3blue1brown',
-          type: 'Interactive Video',
-          whyRecommended: 'Master deep intuitive visual explanations of underlying mathematical transformations.',
-        },
-      ],
-      followUpQuestions: [
-        `How is ${cleanTitle} protected against power failures?`,
-        `What sensor measurements are most critical for this system?`,
-        `How do civil and systems engineers optimize this design?`,
-        `What happens when peak capacity is exceeded?`,
-      ],
-    },
-    provider: 'local_fallback',
-  };
+  // Do not silently return local_fallback - throw the actual error so user/UI sees the real issue
+  throw lastError || new Error('Unable to connect to ConceptAI Gemini API service. Please verify server status.');
 }

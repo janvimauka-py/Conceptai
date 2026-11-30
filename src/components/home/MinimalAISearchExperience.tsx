@@ -25,6 +25,7 @@ import {
   ChevronDown,
   ChevronUp,
   User,
+  Globe,
 } from 'lucide-react';
 import { exploreConceptAPI, ConceptExplanation } from '../../services/apiClient';
 import { InteractiveConcept3DViewer } from './InteractiveConcept3DViewer';
@@ -101,7 +102,10 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
   const [isLoading, setIsLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [result, setResult] = useState<ConceptExplanation | null>(null);
-  const [provider, setProvider] = useState<string>('');
+  const [provider, setProvider] = useState<string>('gemini');
+  const [modelName, setModelName] = useState<string>('gemini-3.5-flash-lite');
+  const [isGrounded, setIsGrounded] = useState<boolean>(false);
+  const [groundingSources, setGroundingSources] = useState<Array<{ title: string; url: string }>>([]);
   const [error, setError] = useState<string | null>(null);
   const [showFullUniverse, setShowFullUniverse] = useState(false);
   const [activeKnowledgeTab, setActiveKnowledgeTab] = useState<KnowledgeTab>('all');
@@ -175,6 +179,9 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
       if (response && response.concept) {
         setResult(response.concept);
         setProvider(response.provider || 'gemini');
+        setModelName(response.model || 'gemini-3.5-flash-lite');
+        setIsGrounded(Boolean(response.grounded));
+        setGroundingSources(response.groundingSources || response.concept.groundingSources || []);
       } else {
         throw new Error('Unable to generate explanation. Please try again.');
       }
@@ -356,9 +363,19 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide uppercase bg-purple-950 text-purple-300 border border-purple-800">
                   Level: {difficultyLevel}
                 </span>
-                <span className="text-[11px] font-mono text-slate-400 uppercase">
-                  Engine: {provider}
-                </span>
+                <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>Google Gemini 3.5 Flash</span>
+                  {modelName && (
+                    <span className="text-[10px] text-emerald-500/80 font-mono">({modelName})</span>
+                  )}
+                </div>
+                {isGrounded && (
+                  <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20">
+                    <Globe className="w-3 h-3 text-sky-400" />
+                    <span>Search Grounded</span>
+                  </div>
+                )}
               </div>
               <h2 className="text-xl md:text-3xl font-extrabold text-white mt-2">
                 {result.topic}
@@ -735,6 +752,31 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Google Search Grounding Sources & Citations */}
+          {groundingSources && groundingSources.length > 0 && (
+            <div className="space-y-3 bg-sky-950/20 border border-sky-800/40 p-4 rounded-2xl">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-sky-300 flex items-center space-x-1.5">
+                <Globe className="w-3.5 h-3.5 text-sky-400" />
+                <span>Google Search Grounded Citations & Sources</span>
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {groundingSources.map((source, sIdx) => (
+                  <a
+                    key={sIdx}
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-sky-800/60 text-xs text-sky-200 transition-colors"
+                  >
+                    <Globe className="w-3 h-3 text-sky-400" />
+                    <span className="truncate max-w-[240px]">{source.title || source.url}</span>
+                    <ExternalLink className="w-3 h-3 text-slate-400" />
+                  </a>
                 ))}
               </div>
             </div>

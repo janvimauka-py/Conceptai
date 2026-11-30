@@ -684,82 +684,141 @@ app.get('/api/nasa-events', async (_req, res) => {
 // ----------------------------------------------------------------------------
 // POST: Gemini-Powered Concept Exploration Endpoint
 // ----------------------------------------------------------------------------
+function sanitizeAndParseJson(raw: string): any {
+  if (!raw) return null;
+  let cleaned = raw.trim();
+
+  // Strip markdown code fences if present
+  if (cleaned.startsWith('```json')) {
+    cleaned = cleaned.replace(/^```json\s*/, '').replace(/\s*```$/, '');
+  } else if (cleaned.startsWith('```')) {
+    cleaned = cleaned.replace(/^```\s*/, '').replace(/\s*```$/, '');
+  }
+
+  // Find outermost JSON object
+  const firstBrace = cleaned.indexOf('{');
+  const lastBrace = cleaned.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+    cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+  }
+
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    try {
+      // Fix invalid backslash escapes (such as LaTeX math \psi, \hbar, \Delta, \frac) & trailing commas
+      const fixed = cleaned
+        .replace(/\\(?!["\\/bfnrt]|u[0-9a-fA-F]{4})/g, '\\\\')
+        .replace(/,\s*([}\]])/g, '$1');
+      return JSON.parse(fixed);
+    } catch {
+      // Fix unescaped control characters/newlines inside string literals
+      const strippedNewlines = cleaned
+        .replace(/\\(?!["\\/bfnrt]|u[0-9a-fA-F]{4})/g, '\\\\')
+        .replace(/[\x00-\x1F\x7F-\x9F]/g, (c) => (c === '\n' ? '\\n' : c === '\r' ? '\\r' : c === '\t' ? '\\t' : ''))
+        .replace(/,\s*([}\]])/g, '$1');
+      return JSON.parse(strippedNewlines);
+    }
+  }
+}
+
 const ConceptResponseSchema = z.object({
-  topic: z.string(),
+  topic: z.string().catch(''),
   subject: z.string().default('Physics & Engineering'),
   difficultyLevel: z.enum(['beginner', 'intermediate', 'advanced']).default('intermediate'),
-  simpleExplanation: z.string(),
+  simpleExplanation: z.string().catch(''),
   detailedExplanation: z.string().default(''),
   equations: z
     .array(
       z.object({
-        name: z.string(),
-        formula: z.string(),
-        plainEnglish: z.string(),
-        symbols: z.array(
-          z.object({
-            symbol: z.string(),
-            meaning: z.string(),
-            siUnit: z.string(),
-          })
-        ),
+        name: z.string().default('Governing Formula'),
+        formula: z.string().default(''),
+        plainEnglish: z.string().default(''),
+        symbols: z
+          .array(
+            z.object({
+              symbol: z.string().default(''),
+              meaning: z.string().default(''),
+              siUnit: z.string().default(''),
+            })
+          )
+          .default([]),
         conditions: z.string().optional(),
         derivation: z.string().optional(),
         numericalExample: z
           .object({
-            problem: z.string(),
-            solution: z.string(),
+            problem: z.string().default(''),
+            solution: z.string().default(''),
           })
           .optional(),
       })
     )
     .default([]),
-  importantConcepts: z.array(
-    z.object({
-      title: z.string(),
-      explanation: z.string(),
-      icon: z.string().optional(),
+  importantConcepts: z
+    .array(
+      z.object({
+        title: z.string().default(''),
+        explanation: z.string().default(''),
+        icon: z.string().optional(),
+      })
+    )
+    .default([]),
+  realWorldApplications: z
+    .array(
+      z.object({
+        title: z.string().default(''),
+        description: z.string().default(''),
+      })
+    )
+    .default([]),
+  diagram: z
+    .object({
+      type: z.string().default('flowchart'),
+      title: z.string().default('Process Diagram'),
+      content: z.string().default('graph TD\n  A[System Input] --> B[Core Mechanism] --> C[Output State]'),
+      caption: z.string().default('Workflow of the concept mechanism'),
     })
-  ),
-  realWorldApplications: z.array(
-    z.object({
-      title: z.string(),
-      description: z.string(),
-    })
-  ),
-  diagram: z.object({
-    type: z.enum(['flowchart', 'sequence', 'architecture', 'steps']),
-    title: z.string(),
-    content: z.string(),
-    caption: z.string(),
-  }),
+    .default({
+      type: 'flowchart',
+      title: 'Process Diagram',
+      content: 'graph TD\n  A[System Input] --> B[Core Mechanism] --> C[Output State]',
+      caption: 'Workflow of the concept mechanism',
+    }),
   matchedEnvironment: z
     .object({
-      id: z.string(),
-      name: z.string(),
-      relevance: z.string(),
+      id: z.string().default('smart_city'),
+      name: z.string().default('Digital Twin Simulation'),
+      relevance: z.string().default('Interactive twin model.'),
       suggestedEventId: z.string().optional(),
     })
     .optional(),
   interactive3DConcept: z
     .object({
-      modelType: z.string(),
-      title: z.string(),
-      description: z.string(),
+      modelType: z.string().default('generic_orbit'),
+      title: z.string().default('Interactive 3D Simulation'),
+      description: z.string().default('Explore parameters and dynamics in 3D.'),
     })
     .optional(),
   learningResources: z
     .array(
       z.object({
-        title: z.string(),
-        platform: z.string(),
-        url: z.string(),
-        type: z.string(),
-        whyRecommended: z.string(),
+        title: z.string().default('Learning Resource'),
+        platform: z.string().default('MIT OpenCourseWare / Khan Academy'),
+        url: z.string().default('https://ocw.mit.edu'),
+        type: z.string().default('Course / Reference'),
+        whyRecommended: z.string().default('Recommended reference for mastering this concept.'),
       })
     )
     .default([]),
-  followUpQuestions: z.array(z.string()),
+  followUpQuestions: z.array(z.string()).default([]),
+  groundingSources: z
+    .array(
+      z.object({
+        title: z.string(),
+        url: z.string(),
+      })
+    )
+    .optional(),
 });
 
 function getCuratedConceptResponse(topic: string) {
@@ -1180,10 +1239,15 @@ app.post('/api/gemini-concept', async (req, res) => {
   const trimmedTopic = topic.trim();
   const validLevel = ['beginner', 'intermediate', 'advanced'].includes(difficultyLevel) ? difficultyLevel : 'intermediate';
 
-  // If Gemini API Key is configured, attempt real Google Gemini API call
-  if (GEMINI_API_KEY && !GEMINI_API_KEY.includes('your-gemini')) {
-    try {
-      const systemPrompt = `You are the Lead Scientific & Engineering Visual Architect for ConceptAI Knowledge Universe.
+  if (!GEMINI_API_KEY || GEMINI_API_KEY.includes('your-gemini')) {
+    console.error('[Gemini Configuration Notice]: GEMINI_API_KEY is missing or placeholder in .env');
+    return res.status(503).json({
+      error: 'Gemini API key is not configured. Please verify GEMINI_API_KEY in the server .env file.',
+      provider: 'error',
+    });
+  }
+
+  const systemPrompt = `You are the Lead Scientific & Engineering Visual Architect for ConceptAI Knowledge Universe.
 Analyze the user's educational query: "${trimmedTopic}".
 Selected Academic Difficulty Level: "${validLevel}".
 - beginner: focus on intuitive real-world analogies, plain English, conceptual clarity, accessible equations.
@@ -1255,9 +1319,15 @@ Return ONLY valid JSON adhering strictly to this schema:
   ]
 }`;
 
-      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(
+  const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash'];
+  let lastError: any = null;
+
+  for (const model of models) {
+    try {
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
         GEMINI_API_KEY
       )}`;
+
       const gRes = await fetch(geminiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1267,26 +1337,50 @@ Return ONLY valid JSON adhering strictly to this schema:
         }),
       });
 
-      if (gRes.ok) {
-        const gData = await gRes.json();
-        const rawText = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-        const parsed = ConceptResponseSchema.parse(
-          JSON.parse(rawText.replace(/```json/g, '').replace(/```/g, '').trim())
-        );
-        return res.json({ concept: parsed, provider: 'gemini' });
+      if (!gRes.ok) {
+        const errText = await gRes.text();
+        console.warn(`[Gemini ${model} HTTP ${gRes.status}]:`, errText.substring(0, 160));
+        lastError = new Error(`Gemini ${model} HTTP ${gRes.status}: ${errText}`);
+        continue;
       }
-    } catch (err) {
-      console.warn('Gemini concept generation request notice:', err);
+
+      const gData = await gRes.json();
+      const rawText = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const parsedJson = sanitizeAndParseJson(rawText);
+      if (!parsedJson) {
+        throw new Error(`Failed to parse structured JSON from ${model}`);
+      }
+
+      const validated = ConceptResponseSchema.parse(parsedJson);
+
+      // Extract search grounding metadata if present
+      const metadata = gData?.candidates?.[0]?.groundingMetadata;
+      if (metadata && Array.isArray(metadata.groundingChunks)) {
+        validated.groundingSources = metadata.groundingChunks
+          .filter((c: any) => c?.web?.uri)
+          .map((c: any) => ({
+            title: c.web.title || c.web.uri,
+            url: c.web.uri,
+          }));
+      }
+
+      console.log(`[Gemini Engine Active]: Successfully generated concept for "${trimmedTopic}" using ${model}`);
+      return res.json({
+        concept: validated,
+        provider: 'gemini',
+        model,
+        grounded: Boolean(validated.groundingSources && validated.groundingSources.length > 0),
+        groundingSources: validated.groundingSources,
+      });
+    } catch (err: any) {
+      console.warn(`[Gemini ${model} Exception]:`, err.message);
+      lastError = err;
     }
   }
 
-  // If Grok API key is configured, fallback to Grok
+  // If Gemini failed, try Grok as secondary AI provider if configured
   if (GROK_API_KEY && (GROK_API_KEY.startsWith('xai-') || GROK_API_KEY.startsWith('grok_'))) {
     try {
-      const systemPrompt = `You are the Lead Scientific & Engineering Visual Architect for ConceptAI.
-Analyze the user's educational query: "${trimmedTopic}" at difficulty level "${validLevel}".
-Return ONLY valid JSON with keys: topic, subject, difficultyLevel, simpleExplanation, detailedExplanation, equations (array of {name, formula, plainEnglish, symbols, conditions, derivation, numericalExample}), importantConcepts (array of {title, explanation, icon}), realWorldApplications (array of {title, description}), diagram ({type: 'flowchart', title, content: 'graph TD...', caption}), matchedEnvironment, interactive3DConcept, learningResources (array of {title, platform, url, type, whyRecommended}), followUpQuestions (array of 4 strings).`;
-
       const xRes = await fetch('https://api.x.ai/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -1303,19 +1397,24 @@ Return ONLY valid JSON with keys: topic, subject, difficultyLevel, simpleExplana
       if (xRes.ok) {
         const xData = await xRes.json();
         const rawText = xData.choices?.[0]?.message?.content || '{}';
-        const parsed = ConceptResponseSchema.parse(
-          JSON.parse(rawText.replace(/```json/g, '').replace(/```/g, '').trim())
-        );
-        return res.json({ concept: parsed, provider: 'grok' });
+        const parsedJson = sanitizeAndParseJson(rawText);
+        if (parsedJson) {
+          const validated = ConceptResponseSchema.parse(parsedJson);
+          return res.json({ concept: validated, provider: 'grok' });
+        }
       }
-    } catch (err) {
-      console.warn('Grok concept generation notice:', err);
+    } catch (err: any) {
+      console.warn('[Grok Fallback Exception]:', err.message);
     }
   }
 
-  // Curated scientifically verified Knowledge Base Engine
-  const curated = getCuratedConceptResponse(trimmedTopic);
-  return res.json({ concept: curated, provider: 'knowledge_engine' });
+  // No silent fake answers: Log full error and return clear 502 error
+  console.error('[ConceptAI Generation Failure]: All AI providers failed.', lastError);
+  return res.status(502).json({
+    error: `Unable to generate explanation: ${lastError?.message || 'Remote AI service error'}. Please try again.`,
+    provider: 'error',
+    details: lastError?.message || 'Unknown error',
+  });
 });
 
 // ----------------------------------------------------------------------------
@@ -1356,28 +1455,32 @@ Return ONLY valid JSON adhering exactly to these 7 string fields:
 }`;
 
   if (GEMINI_API_KEY && !GEMINI_API_KEY.includes('your-gemini')) {
-    try {
-      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(
-        GEMINI_API_KEY
-      )}`;
-      const gRes = await fetch(geminiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.2, responseMimeType: 'application/json' },
-        }),
-      });
-      if (gRes.ok) {
-        const gData = await gRes.json();
-        const rawText = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-        const parsed = EngineeringAIResponseSchema.parse(
-          JSON.parse(rawText.replace(/```json/g, '').replace(/```/g, '').trim())
-        );
-        return res.json({ analysis: parsed, provider: 'gemini' });
+    const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
+    for (const model of models) {
+      try {
+        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
+          GEMINI_API_KEY
+        )}`;
+        const gRes = await fetch(geminiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.2, responseMimeType: 'application/json' },
+          }),
+        });
+        if (gRes.ok) {
+          const gData = await gRes.json();
+          const rawText = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+          const parsedJson = sanitizeAndParseJson(rawText);
+          if (parsedJson) {
+            const parsed = EngineeringAIResponseSchema.parse(parsedJson);
+            return res.json({ analysis: parsed, provider: 'gemini', model });
+          }
+        }
+      } catch (err: any) {
+        console.warn(`[Gemini Engineering ${model} failed]:`, err.message);
       }
-    } catch (err) {
-      console.warn('Gemini engineering analysis request failed:', err);
     }
   }
 
@@ -1398,19 +1501,20 @@ Return ONLY valid JSON adhering exactly to these 7 string fields:
       if (xRes.ok) {
         const xData = await xRes.json();
         const rawText = xData.choices?.[0]?.message?.content || '{}';
-        const parsed = EngineeringAIResponseSchema.parse(
-          JSON.parse(rawText.replace(/```json/g, '').replace(/```/g, '').trim())
-        );
-        return res.json({ analysis: parsed, provider: 'grok' });
+        const parsedJson = sanitizeAndParseJson(rawText);
+        if (parsedJson) {
+          const parsed = EngineeringAIResponseSchema.parse(parsedJson);
+          return res.json({ analysis: parsed, provider: 'grok' });
+        }
       }
-    } catch (err) {
-      console.warn('Grok engineering analysis request failed:', err);
+    } catch (err: any) {
+      console.warn('[Grok Engineering analysis failed]:', err.message);
     }
   }
 
   return res.status(503).json({
     error:
-      'Live AI Engineering Analysis is currently unconfigured or remote API key was rejected. Add a valid server-side GEMINI_API_KEY (or working GROK_API_KEY) in .env and restart the backend server. Deterministic simulation calculations above remain fully active.',
+      'Live AI Engineering Analysis is currently unconfigured or remote API key was rejected. Add a valid server-side GEMINI_API_KEY in .env and restart the backend server. Deterministic simulation calculations above remain fully active.',
   });
 });
 
