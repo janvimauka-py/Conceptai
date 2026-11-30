@@ -53,8 +53,8 @@ export const AILogicCoachPanel: React.FC<AILogicCoachPanelProps> = ({
       void recordAIChatEntry({
         contextEnv: 'logic_coach',
         question: `[${gameTitle}] ${coachTopic}`,
-        answerSummary: res.concept.simpleExplanation,
-        conceptTitle: res.concept.topic,
+        answerSummary: res.concept.simpleExplanation || res.concept.answer || res.concept.summary || 'Coach advice',
+        conceptTitle: res.concept.topic || res.concept.title || coachTopic,
         difficultyLevel: mappedLevel,
       });
     } catch (err: any) {
@@ -132,7 +132,7 @@ export const AILogicCoachPanel: React.FC<AILogicCoachPanelProps> = ({
         <div className="rounded-xl bg-gradient-to-br from-slate-50 to-indigo-50/50 border border-indigo-200 p-3.5 space-y-2.5 text-xs">
           <div className="flex items-center justify-between gap-2">
             <span className="font-bold text-indigo-900">
-              Strategy Method: {coachData.concept.topic}
+              Strategy Method: {coachData.concept.topic || coachData.concept.title}
             </span>
             <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-bold text-[10px]">
               {coachData.model || coachData.provider}

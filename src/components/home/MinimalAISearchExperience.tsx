@@ -29,18 +29,23 @@ import {
   Car,
   Building2,
 } from 'lucide-react';
-import { exploreConceptAPI, ConceptExplanation } from '../../services/apiClient';
+import { exploreConceptAPI, UniversalConceptResponse } from '../../services/apiClient';
 import { useProgress } from '../../context/ProgressContext';
 import { InteractiveConcept3DViewer } from './InteractiveConcept3DViewer';
 import { FuturisticEarthCanvas } from './FuturisticHomeHeroScene';
 import { NavTab } from '../common/Navbar';
 import { TwinEnvironmentId } from '../../types/digitalTwin';
 
-// Interactive specialized simulators
+// Interactive specialized simulators & universal visualizers
 import { RelativitySimulator } from '../knowledgeUniverse/simulators/RelativitySimulator';
 import { QuantumWaveSimulator } from '../knowledgeUniverse/simulators/QuantumWaveSimulator';
 import { ElectromagnetismSimulator } from '../knowledgeUniverse/simulators/ElectromagnetismSimulator';
 import { DSAVisualizer } from '../knowledgeUniverse/dsa/DSAVisualizer';
+import { MedicalGuidanceViewer } from '../universal/MedicalGuidanceViewer';
+import { MathGraphViewer } from '../universal/MathGraphViewer';
+import { FinancialChartViewer } from '../universal/FinancialChartViewer';
+import { HistoricalTimelineViewer } from '../universal/HistoricalTimelineViewer';
+import { CodeDemonstrationViewer } from '../universal/CodeDemonstrationViewer';
 import { SCIENTISTS_CATALOG, ScientistProfile } from '../../services/knowledgeUniverse/scientistsCatalog';
 import { EQUATIONS_CATALOG, EquationItem } from '../../services/knowledgeUniverse/equationsCatalog';
 
@@ -93,7 +98,7 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
   const [difficultyLevel, setDifficultyLevel] = useState<'beginner' | 'intermediate' | 'advanced'>('intermediate');
   const [isLoading, setIsLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
-  const [result, setResult] = useState<ConceptExplanation | null>(null);
+  const [result, setResult] = useState<UniversalConceptResponse | null>(null);
   const [provider, setProvider] = useState<string>('groq');
   const [modelName, setModelName] = useState<string>('openai/gpt-oss-120b');
   const [isGrounded, setIsGrounded] = useState<boolean>(false);
@@ -117,35 +122,44 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
 
   const matchedEquation: EquationItem | null = useMemo(() => {
     if (!result && !query) return null;
-    const text = `${query} ${result?.topic || ''} ${result?.subject || ''}`.toLowerCase();
+    const text = `${query} ${result?.topic || ''} ${result?.title || ''}`.toLowerCase();
     return (
       EQUATIONS_CATALOG.find(
         (eq) =>
           text.includes(eq.name.toLowerCase()) ||
-          text.includes(eq.formula.toLowerCase().replace(/[${}\\]/g, '')) ||
-          text.includes(eq.branch.toLowerCase())
+          text.includes(eq.id.replace(/_/g, ' '))
       ) || null
     );
   }, [result, query]);
 
   const isRelativityTopic = useMemo(() => {
-    const text = `${query} ${result?.topic || ''}`.toLowerCase();
+    const text = `${query} ${result?.topic || ''} ${result?.title || ''}`.toLowerCase();
     return text.includes('relativity') || text.includes('time dilation') || text.includes('lorentz') || text.includes('light speed');
   }, [result, query]);
 
   const isQuantumTopic = useMemo(() => {
-    const text = `${query} ${result?.topic || ''}`.toLowerCase();
+    const text = `${query} ${result?.topic || ''} ${result?.title || ''}`.toLowerCase();
     return text.includes('quantum') || text.includes('wave function') || text.includes('double slit') || text.includes('schrödinger') || text.includes('schrodinger');
   }, [result, query]);
 
   const isElectromagnetismTopic = useMemo(() => {
-    const text = `${query} ${result?.topic || ''}`.toLowerCase();
+    const text = `${query} ${result?.topic || ''} ${result?.title || ''}`.toLowerCase();
     return text.includes('electromagnetism') || text.includes('lorentz force') || text.includes('magnetic field') || text.includes('electric field') || text.includes('coulomb') || text.includes('maxwell');
   }, [result, query]);
 
   const isDSATopic = useMemo(() => {
-    const text = `${query} ${result?.topic || ''}`.toLowerCase();
-    return text.includes('sort') || text.includes('binary search') || text.includes('stack') || text.includes('dsa') || text.includes('algorithm');
+    const text = `${query} ${result?.topic || ''} ${result?.title || ''}`.toLowerCase();
+    return (
+      Boolean(result?.dsaConfig) ||
+      result?.domain === 'computer_science' && (text.includes('search') || text.includes('list') || text.includes('tree') || text.includes('sort')) ||
+      text.includes('linked list') ||
+      text.includes('binary search') ||
+      text.includes('bubble sort') ||
+      text.includes('quick sort') ||
+      text.includes('stack') ||
+      text.includes('dsa') ||
+      (text.includes('algorithm') && !text.includes('machine learning'))
+    );
   }, [result, query]);
 
   const handleSearch = async (
@@ -177,8 +191,8 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
         void recordAIChatEntry({
           contextEnv: 'concept_search',
           question: term,
-          answerSummary: response.concept.simpleExplanation,
-          conceptTitle: response.concept.topic,
+          answerSummary: response.concept.simpleExplanation || response.concept.answer || response.concept.summary || 'Concept explored',
+          conceptTitle: response.concept.topic || response.concept.title || term,
           difficultyLevel: level,
         });
         void markDailyItemCompleted('technical');
@@ -568,7 +582,7 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide uppercase bg-blue-950 text-cyan-300 border border-blue-800">
-                  {result.subject || 'Scientific Concept'}
+                  {result.domain ? String(result.domain).replace(/_/g, ' ') : (result.subject || 'Concept Analysis')}
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide uppercase bg-purple-950 text-purple-300 border border-purple-800">
                   Level: {difficultyLevel}
@@ -588,7 +602,7 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
                 )}
               </div>
               <h2 className="text-xl md:text-3xl font-extrabold text-white mt-2">
-                {result.topic}
+                {result.topic || result.title || query}
               </h2>
             </div>
 
@@ -614,10 +628,14 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
           <div className="bg-gradient-to-r from-blue-950/40 via-indigo-950/30 to-slate-950 p-5 rounded-2xl border border-blue-800/40">
             <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-300 mb-2 flex items-center space-x-1.5">
               <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Simple Conceptual Overview</span>
+              <span>
+                {result.domain === 'general_conversation' || result.intent === 'conversation'
+                  ? 'ConceptAI Response'
+                  : 'Conceptual Overview & Core Answer'}
+              </span>
             </h3>
             <p className="text-sm md:text-base text-slate-200 leading-relaxed font-medium">
-              {result.simpleExplanation}
+              {result.simpleExplanation || result.answer || result.summary}
             </p>
           </div>
 
@@ -626,11 +644,34 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
             <div className="p-5 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-300 flex items-center space-x-1.5">
                 <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
-                <span>In-Depth Scientific Analysis ({difficultyLevel} rigor)</span>
+                <span>In-Depth Analysis ({difficultyLevel} rigor)</span>
               </h3>
               <p className="text-xs md:text-sm text-slate-300 leading-relaxed whitespace-pre-line">
                 {result.detailedExplanation}
               </p>
+            </div>
+          )}
+
+          {/* Rich Content Sections (if generated) */}
+          {result.sections && result.sections.length > 0 && (
+            <div className="space-y-4">
+              {result.sections.map((sec, sIdx) => (
+                <div key={sIdx} className="p-5 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-cyan-300 flex items-center space-x-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+                    <span>{sec.title}</span>
+                  </h4>
+                  {sec.type === 'code' ? (
+                    <pre className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-mono text-emerald-300 overflow-x-auto whitespace-pre">
+                      <code>{sec.content}</code>
+                    </pre>
+                  ) : (
+                    <p className="text-xs md:text-sm text-slate-300 leading-relaxed whitespace-pre-line">
+                      {sec.content}
+                    </p>
+                  )}
+                </div>
+              ))}
             </div>
           )}
 
@@ -768,50 +809,54 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
           )}
 
           {/* Important Concepts */}
-          <div className="space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Important Concepts & Mechanics
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {result.importantConcepts.map((concept, i) => (
-                <div
-                  key={i}
-                  className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 hover:border-slate-700 transition-colors space-y-1.5"
-                >
-                  <div className="flex items-center space-x-2">
-                    <div className="p-1.5 rounded-lg bg-slate-900 shadow-xs">
-                      {getConceptIcon(concept.icon)}
+          {result.importantConcepts && result.importantConcepts.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Important Concepts & Mechanics
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {result.importantConcepts.map((concept, i) => (
+                  <div
+                    key={i}
+                    className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 hover:border-slate-700 transition-colors space-y-1.5"
+                  >
+                    <div className="flex items-center space-x-2">
+                      <div className="p-1.5 rounded-lg bg-slate-900 shadow-xs">
+                        {getConceptIcon(concept.icon)}
+                      </div>
+                      <h4 className="text-xs md:text-sm font-bold text-white">{concept.title}</h4>
                     </div>
-                    <h4 className="text-xs md:text-sm font-bold text-white">{concept.title}</h4>
+                    <p className="text-xs text-slate-400 leading-relaxed pl-8">
+                      {concept.explanation}
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed pl-8">
-                    {concept.explanation}
-                  </p>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Real-World Applications */}
-          <div className="space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Real-World Applications & Impact
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {result.realWorldApplications.map((app, i) => (
-                <div
-                  key={i}
-                  className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-1"
-                >
-                  <h4 className="text-xs font-bold text-cyan-300 flex items-center space-x-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                    <span>{app.title}</span>
-                  </h4>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">{app.description}</p>
-                </div>
-              ))}
+          {result.realWorldApplications && result.realWorldApplications.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Real-World Applications & Impact
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {result.realWorldApplications.map((app, i) => (
+                  <div
+                    key={i}
+                    className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-1"
+                  >
+                    <h4 className="text-xs font-bold text-cyan-300 flex items-center space-x-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+                      <span>{app.title}</span>
+                    </h4>
+                    <p className="text-[11px] text-slate-400 leading-relaxed">{app.description}</p>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Architecture / Flow Diagram */}
           {result.diagram && (
@@ -849,7 +894,7 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
             </div>
           )}
 
-          {/* Interactive Specialized 3D Simulators or Visualizers */}
+          {/* Interactive Specialized Simulators, Visualizers or Adaptive Domain Views */}
           {isRelativityTopic ? (
             <div className="space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-300 flex items-center space-x-1.5">
@@ -880,9 +925,41 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
                 <Cpu className="w-4 h-4 text-indigo-400" />
                 <span>Interactive Algorithm & Data Structure Visualizer</span>
               </h3>
-              <DSAVisualizer />
+              <DSAVisualizer
+                initialAlgorithm={
+                  result.dsaConfig?.algorithmType && result.dsaConfig.algorithmType !== 'binary_tree'
+                    ? result.dsaConfig.algorithmType
+                    : query.toLowerCase().includes('linked list')
+                    ? 'linked_list'
+                    : 'binary_search'
+                }
+                targetValue={result.dsaConfig?.target}
+              />
             </div>
-          ) : result.interactive3DConcept ? (
+          ) : result.medicalInfo ? (
+            <div className="space-y-3">
+              <MedicalGuidanceViewer medicalInfo={result.medicalInfo} />
+            </div>
+          ) : result.mathData ? (
+            <div className="space-y-3">
+              <MathGraphViewer mathData={result.mathData} />
+            </div>
+          ) : result.chartData ? (
+            <div className="space-y-3">
+              <FinancialChartViewer chartData={result.chartData} />
+            </div>
+          ) : result.timelineEvents && result.timelineEvents.length > 0 ? (
+            <div className="space-y-3">
+              <HistoricalTimelineViewer timelineEvents={result.timelineEvents} />
+            </div>
+          ) : result.codeSnippet ? (
+            <div className="space-y-3">
+              <CodeDemonstrationViewer codeSnippet={result.codeSnippet} />
+            </div>
+          ) : result.interactive3DConcept &&
+            result.interactive3DConcept.modelType &&
+            result.interactive3DConcept.modelType !== 'generic_orbit' &&
+            result.interactive3DConcept.modelType !== 'none' ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center space-x-1.5">
@@ -899,9 +976,11 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
                 title={result.interactive3DConcept.title}
               />
 
-              <p className="text-xs text-slate-400 italic">
-                {result.interactive3DConcept.description}
-              </p>
+              {result.interactive3DConcept.description && (
+                <p className="text-xs text-slate-400 italic">
+                  {result.interactive3DConcept.description}
+                </p>
+              )}
             </div>
           ) : null}
 
@@ -920,7 +999,7 @@ export const MinimalAISearchExperience: React.FC<MinimalAISearchExperienceProps>
               <button
                 onClick={() => {
                   onSelectConceptPrompt(
-                    result.topic,
+                    result.topic || result.title || query,
                     result.matchedEnvironment?.id as TwinEnvironmentId
                   );
                   onNavigate('digital_twin_lab');

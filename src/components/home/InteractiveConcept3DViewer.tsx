@@ -311,7 +311,184 @@ const HumanHeart3D: React.FC = () => {
   );
 };
 
-// 7. Generic Orbit System Fallback
+// 7. CPU Microarchitecture Silicon Chip
+const CPUChip3D: React.FC = () => {
+  const busRef = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (busRef.current) {
+      busRef.current.children.forEach((child, i) => {
+        const mesh = child as THREE.Mesh;
+        const mat = mesh.material as THREE.MeshStandardMaterial;
+        if (mat) {
+          mat.emissiveIntensity = 0.8 + Math.sin(clock.elapsedTime * 4 + i) * 0.6;
+        }
+      });
+    }
+  });
+
+  return (
+    <group position={[0, -0.2, 0]}>
+      {/* Green Motherboard / Substrate */}
+      <mesh position={[0, 0, 0]}>
+        <boxGeometry args={[3.4, 0.08, 3.4]} />
+        <meshStandardMaterial color="#064E3B" metalness={0.6} roughness={0.4} />
+      </mesh>
+      {/* Gold Edge Connector Pins */}
+      <mesh position={[0, -0.06, 0]}>
+        <boxGeometry args={[3.2, 0.04, 3.2]} />
+        <meshStandardMaterial color="#F59E0B" metalness={0.9} roughness={0.2} />
+      </mesh>
+      {/* Silicon Die */}
+      <mesh position={[0, 0.12, 0]}>
+        <boxGeometry args={[2.0, 0.12, 2.0]} />
+        <meshStandardMaterial color="#0F172A" metalness={0.9} roughness={0.2} />
+      </mesh>
+      {/* Core Blocks (ALU, L1/L2 Cache, Control Unit) */}
+      {[
+        [-0.5, 0.2, -0.5],
+        [0.5, 0.2, -0.5],
+        [-0.5, 0.2, 0.5],
+        [0.5, 0.2, 0.5],
+      ].map((pos, idx) => (
+        <mesh key={idx} position={pos as [number, number, number]}>
+          <boxGeometry args={[0.7, 0.06, 0.7]} />
+          <meshStandardMaterial color="#1E293B" metalness={0.8} roughness={0.3} />
+        </mesh>
+      ))}
+      {/* Glowing High-Speed Interconnect Bus Traces */}
+      <group ref={busRef}>
+        {[
+          [0, 0.2, 0, 0.1, 0.04, 1.8],
+          [0, 0.2, 0, 1.8, 0.04, 0.1],
+          [-0.7, 0.2, 0, 0.06, 0.04, 1.4],
+          [0.7, 0.2, 0, 0.06, 0.04, 1.4],
+        ].map(([x, y, z, w, h, d], i) => (
+          <mesh key={i} position={[x, y, z]}>
+            <boxGeometry args={[w, h, d]} />
+            <meshStandardMaterial color="#00F0FF" emissive="#00F0FF" emissiveIntensity={1.2} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+};
+
+// 8. Photosynthesis & Plant Cell Chloroplast
+const Chloroplast3D: React.FC = () => {
+  const granaRef = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (granaRef.current) {
+      granaRef.current.rotation.y = clock.elapsedTime * 0.2;
+    }
+  });
+
+  return (
+    <group position={[0, 0, 0]}>
+      {/* Outer Chloroplast Double Membrane */}
+      <mesh scale={[1.5, 0.9, 1.1]}>
+        <sphereGeometry args={[1.5, 24, 24]} />
+        <meshStandardMaterial color="#059669" transparent opacity={0.4} roughness={0.3} />
+      </mesh>
+      {/* Thylakoid Grana Discs Stacks */}
+      <group ref={granaRef}>
+        {[
+          [-0.8, -0.2, -0.2],
+          [0.8, -0.1, 0.3],
+          [0.0, 0.2, -0.4],
+          [-0.2, -0.3, 0.4],
+        ].map(([gx, gy, gz], sIdx) => (
+          <group key={sIdx} position={[gx, gy, gz]}>
+            {[0, 0.12, 0.24, 0.36].map((dy, dIdx) => (
+              <mesh key={dIdx} position={[0, dy, 0]}>
+                <cylinderGeometry args={[0.35, 0.35, 0.07, 16]} />
+                <meshStandardMaterial color="#10B981" emissive="#047857" emissiveIntensity={0.6} />
+              </mesh>
+            ))}
+          </group>
+        ))}
+      </group>
+      {/* Solar Photons Influx */}
+      {[
+        [-1.2, 1.2, 0],
+        [0, 1.5, 0.3],
+        [1.2, 1.1, -0.2],
+      ].map((p, i) => (
+        <mesh key={i} position={p as [number, number, number]}>
+          <sphereGeometry args={[0.08, 12, 12]} />
+          <meshStandardMaterial color="#FBBF24" emissive="#F59E0B" emissiveIntensity={2} />
+        </mesh>
+      ))}
+    </group>
+  );
+};
+
+// 9. Newton's Cradle & Momentum Transfer
+const NewtonPendulum3D: React.FC = () => {
+  const leftBallRef = useRef<THREE.Group>(null);
+  const rightBallRef = useRef<THREE.Group>(null);
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime * 4;
+    const sinVal = Math.sin(t);
+    if (leftBallRef.current && rightBallRef.current) {
+      if (sinVal > 0) {
+        leftBallRef.current.rotation.z = -sinVal * 0.7;
+        rightBallRef.current.rotation.z = 0;
+      } else {
+        leftBallRef.current.rotation.z = 0;
+        rightBallRef.current.rotation.z = -sinVal * 0.7;
+      }
+    }
+  });
+
+  return (
+    <group position={[0, -0.2, 0]}>
+      {/* Supporting Overhead Bar */}
+      <mesh position={[0, 1.4, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.05, 0.05, 2.6, 12]} />
+        <meshStandardMaterial color="#94A3B8" metalness={0.9} roughness={0.2} />
+      </mesh>
+      {/* 5 Hanging Steel Spheres */}
+      {/* Ball 1 (Left swinging) */}
+      <group ref={leftBallRef} position={[-0.8, 1.4, 0]}>
+        <mesh position={[0, -0.7, 0]}>
+          <cylinderGeometry args={[0.01, 0.01, 1.4, 8]} />
+          <meshStandardMaterial color="#CBD5E1" metalness={0.8} />
+        </mesh>
+        <mesh position={[0, -1.4, 0]}>
+          <sphereGeometry args={[0.2, 24, 24]} />
+          <meshStandardMaterial color="#F8FAFC" metalness={0.95} roughness={0.1} />
+        </mesh>
+      </group>
+      {/* Middle Balls (2, 3, 4 - Stationary) */}
+      {[-0.4, 0.0, 0.4].map((bx, idx) => (
+        <group key={idx} position={[bx, 1.4, 0]}>
+          <mesh position={[0, -0.7, 0]}>
+            <cylinderGeometry args={[0.01, 0.01, 1.4, 8]} />
+            <meshStandardMaterial color="#CBD5E1" metalness={0.8} />
+          </mesh>
+          <mesh position={[0, -1.4, 0]}>
+            <sphereGeometry args={[0.2, 24, 24]} />
+            <meshStandardMaterial color="#F8FAFC" metalness={0.95} roughness={0.1} />
+          </mesh>
+        </group>
+      ))}
+      {/* Ball 5 (Right swinging) */}
+      <group ref={rightBallRef} position={[0.8, 1.4, 0]}>
+        <mesh position={[0, -0.7, 0]}>
+          <cylinderGeometry args={[0.01, 0.01, 1.4, 8]} />
+          <meshStandardMaterial color="#CBD5E1" metalness={0.8} />
+        </mesh>
+        <mesh position={[0, -1.4, 0]}>
+          <sphereGeometry args={[0.2, 24, 24]} />
+          <meshStandardMaterial color="#F8FAFC" metalness={0.95} roughness={0.1} />
+        </mesh>
+      </group>
+    </group>
+  );
+};
+
+// 10. Generic Orbit System (Used only for atomic/orbital physics queries)
 const GenericOrbit3D: React.FC = () => {
   const ringRef1 = useRef<THREE.Group>(null);
   const ringRef2 = useRef<THREE.Group>(null);
@@ -356,6 +533,23 @@ export const InteractiveConcept3DViewer: React.FC<InteractiveConcept3DViewerProp
   modelType,
   title,
 }) => {
+  const recognizedModels = [
+    'nuclear_reactor',
+    'quantum_qubit',
+    'city_rain',
+    'ev_powertrain',
+    'black_hole',
+    'human_heart',
+    'cpu_chip',
+    'photosynthesis_chloroplast',
+    'newton_pendulum',
+    'generic_orbit',
+  ];
+
+  if (!recognizedModels.includes(modelType)) {
+    return null;
+  }
+
   return (
     <div className="relative w-full h-64 md:h-80 bg-gradient-to-b from-slate-900 to-slate-950 rounded-2xl overflow-hidden border border-slate-700/80 shadow-inner group">
       {/* 3D Canvas */}
@@ -371,14 +565,10 @@ export const InteractiveConcept3DViewer: React.FC<InteractiveConcept3DViewerProp
           {modelType === 'ev_powertrain' && <EVPowertrain3D />}
           {modelType === 'black_hole' && <BlackHole3D />}
           {modelType === 'human_heart' && <HumanHeart3D />}
-          {![
-            'nuclear_reactor',
-            'quantum_qubit',
-            'city_rain',
-            'ev_powertrain',
-            'black_hole',
-            'human_heart',
-          ].includes(modelType) && <GenericOrbit3D />}
+          {modelType === 'cpu_chip' && <CPUChip3D />}
+          {modelType === 'photosynthesis_chloroplast' && <Chloroplast3D />}
+          {modelType === 'newton_pendulum' && <NewtonPendulum3D />}
+          {modelType === 'generic_orbit' && <GenericOrbit3D />}
         </Float>
 
         <OrbitControls enableZoom={true} enablePan={false} maxDistance={8} minDistance={2} />

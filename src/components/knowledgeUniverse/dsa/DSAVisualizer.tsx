@@ -1,7 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { Play, Pause, SkipForward, RotateCcw, Code, Cpu, CheckCircle, ArrowRight } from 'lucide-react';
 
-type DSAAlgorithm = 'bubble_sort' | 'quick_sort' | 'binary_search' | 'stack_lifo';
+type DSAAlgorithm = 'bubble_sort' | 'quick_sort' | 'binary_search' | 'stack_lifo' | 'linked_list';
+
+interface ListNode {
+  id: string;
+  value: number;
+  memoryAddr: string;
+}
+
+interface DSAVisualizerProps {
+  initialAlgorithm?: DSAAlgorithm;
+  targetValue?: number;
+}
 
 interface SortStep {
   array: number[];
@@ -237,8 +248,11 @@ function generateBinarySearchSteps(target: number): BinarySearchStep[] {
   return steps;
 }
 
-export const DSAVisualizer: React.FC = () => {
-  const [activeAlgorithm, setActiveAlgorithm] = useState<DSAAlgorithm>('bubble_sort');
+export const DSAVisualizer: React.FC<DSAVisualizerProps> = ({
+  initialAlgorithm,
+  targetValue = 73,
+}) => {
+  const [activeAlgorithm, setActiveAlgorithm] = useState<DSAAlgorithm>(() => initialAlgorithm || 'binary_search');
   const [speedMs, setSpeedMs] = useState<number>(300);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
 
@@ -250,9 +264,24 @@ export const DSAVisualizer: React.FC = () => {
   const [stackItems, setStackItems] = useState<number[]>([15, 32, 48]);
   const [stackActionMessage, setStackActionMessage] = useState<string>('Stack initialized with 3 items. LIFO (Last In First Out).');
 
+  // Linked list state
+  const [linkedList, setLinkedList] = useState<ListNode[]>([
+    { id: 'n1', value: 12, memoryAddr: '0x10A' },
+    { id: 'n2', value: 34, memoryAddr: '0x18B' },
+    { id: 'n3', value: 58, memoryAddr: '0x21F' },
+    { id: 'n4', value: 91, memoryAddr: '0x35C' },
+  ]);
+  const [listMessage, setListMessage] = useState<string>('Singly Linked List: Head pointer references node 0x10A.');
+
   // Binary search state initialized with default steps
-  const [bsSteps, setBsSteps] = useState<BinarySearchStep[]>(() => generateBinarySearchSteps(73));
+  const [bsSteps, setBsSteps] = useState<BinarySearchStep[]>(() => generateBinarySearchSteps(targetValue));
   const [bsStepIdx, setBsStepIdx] = useState<number>(0);
+
+  useEffect(() => {
+    if (initialAlgorithm) {
+      setActiveAlgorithm(initialAlgorithm);
+    }
+  }, [initialAlgorithm]);
 
   // Reset or randomize array
   const resetArrayForAlgorithm = (algo: DSAAlgorithm) => {
@@ -267,7 +296,7 @@ export const DSAVisualizer: React.FC = () => {
       setSortSteps(steps);
       setCurrentStepIdx(0);
     } else if (algo === 'binary_search') {
-      const steps = generateBinarySearchSteps(73);
+      const steps = generateBinarySearchSteps(targetValue);
       setBsSteps(steps);
       setBsStepIdx(0);
     }
@@ -276,6 +305,40 @@ export const DSAVisualizer: React.FC = () => {
   const handleTabChange = (algo: DSAAlgorithm) => {
     setActiveAlgorithm(algo);
     resetArrayForAlgorithm(algo);
+  };
+
+  const handleListInsertHead = () => {
+    if (linkedList.length >= 6) {
+      setListMessage('Maximum display nodes reached.');
+      return;
+    }
+    const val = Math.floor(Math.random() * 90) + 10;
+    const hex = '0x' + Math.floor(Math.random() * 800 + 0x100).toString(16).toUpperCase();
+    const newNode: ListNode = { id: `n_${Date.now()}`, value: val, memoryAddr: hex };
+    setLinkedList((prev) => [newNode, ...prev]);
+    setListMessage(`Inserted ${val} at Head. New node allocated at ${hex}. Previous head updated to next pointer.`);
+  };
+
+  const handleListInsertTail = () => {
+    if (linkedList.length >= 6) {
+      setListMessage('Maximum display nodes reached.');
+      return;
+    }
+    const val = Math.floor(Math.random() * 90) + 10;
+    const hex = '0x' + Math.floor(Math.random() * 800 + 0x100).toString(16).toUpperCase();
+    const newNode: ListNode = { id: `n_${Date.now()}`, value: val, memoryAddr: hex };
+    setLinkedList((prev) => [...prev, newNode]);
+    setListMessage(`Appended ${val} at Tail. Previous tail node next pointer updated to point to ${hex}.`);
+  };
+
+  const handleListDeleteHead = () => {
+    if (linkedList.length === 0) {
+      setListMessage('List is empty! Underflow.');
+      return;
+    }
+    const removed = linkedList[0];
+    setLinkedList((prev) => prev.slice(1));
+    setListMessage(`Deleted head node ${removed.value} (${removed.memoryAddr}). Head pointer updated to next node.`);
   };
 
   // Autoplay timer
@@ -363,9 +426,10 @@ export const DSAVisualizer: React.FC = () => {
         {/* Algorithm Tabs */}
         <div className="bg-slate-800 p-1 rounded-xl flex flex-wrap items-center border border-slate-700 text-xs">
           {[
+            { id: 'binary_search', label: 'Binary Search' },
+            { id: 'linked_list', label: 'Linked List' },
             { id: 'bubble_sort', label: 'Bubble Sort' },
             { id: 'quick_sort', label: 'QuickSort' },
-            { id: 'binary_search', label: 'Binary Search' },
             { id: 'stack_lifo', label: 'Stack (LIFO)' },
           ].map((tab) => (
             <button
@@ -575,8 +639,89 @@ export const DSAVisualizer: React.FC = () => {
         </div>
       )}
 
+      {/* Linked List Viewport */}
+      {activeAlgorithm === 'linked_list' && (
+        <div className="space-y-6 mb-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold bg-indigo-950 text-indigo-300 border border-indigo-800">
+              Access Time: O(N) sequential traversal
+            </span>
+            <span className="px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800">
+              Insertion at Head: O(1) constant
+            </span>
+            <span className="px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold bg-purple-950 text-purple-300 border border-purple-800">
+              Memory: Non-contiguous heap allocation
+            </span>
+          </div>
+
+          <div className="rounded-xl bg-slate-950 p-6 border border-slate-800 overflow-x-auto min-h-[140px] flex items-center">
+            <div className="flex items-center gap-2">
+              <div className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-mono text-xs font-bold shrink-0 shadow">
+                HEAD
+              </div>
+              <ArrowRight className="w-4 h-4 text-emerald-400 shrink-0" />
+
+              {linkedList.map((node, idx) => (
+                <React.Fragment key={node.id}>
+                  <div className="flex items-center border border-indigo-500/50 rounded-xl bg-slate-900 overflow-hidden shadow-lg shrink-0">
+                    <div className="p-3 bg-indigo-950/80 border-r border-indigo-800/80 flex flex-col items-center">
+                      <span className="text-[10px] text-slate-400 font-mono">val</span>
+                      <span className="font-mono text-base font-extrabold text-cyan-300">{node.value}</span>
+                    </div>
+                    <div className="p-3 bg-slate-900 flex flex-col items-center">
+                      <span className="text-[10px] text-slate-500 font-mono">next</span>
+                      <span className="font-mono text-[10px] text-purple-400">
+                        {idx < linkedList.length - 1 ? linkedList[idx + 1].memoryAddr : 'NULL'}
+                      </span>
+                    </div>
+                  </div>
+                  {idx < linkedList.length - 1 ? (
+                    <ArrowRight className="w-5 h-5 text-indigo-400 shrink-0" />
+                  ) : (
+                    <div className="flex items-center gap-1 shrink-0">
+                      <ArrowRight className="w-5 h-5 text-slate-600" />
+                      <span className="px-2 py-1 rounded bg-slate-800 text-[10px] font-mono text-slate-400">
+                        NULL
+                      </span>
+                    </div>
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={handleListInsertHead}
+                className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition-all shadow"
+              >
+                + Insert at Head [O(1)]
+              </button>
+              <button
+                onClick={handleListInsertTail}
+                className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-semibold text-white transition-all shadow"
+              >
+                + Append to Tail [O(N)]
+              </button>
+              <button
+                onClick={handleListDeleteHead}
+                className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white transition-all shadow"
+              >
+                - Delete Head [O(1)]
+              </button>
+            </div>
+
+            <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-300 leading-relaxed font-mono">
+              <strong className="text-cyan-400">Heap State: </strong>
+              {listMessage}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Global Controls Bar */}
-      {activeAlgorithm !== 'stack_lifo' && (
+      {activeAlgorithm !== 'stack_lifo' && activeAlgorithm !== 'linked_list' && (
         <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-800">
           <div className="flex items-center gap-2">
             <button

@@ -2,6 +2,7 @@ import { Storyboard, StoryboardSchema } from '../types/storyboard';
 import { AIPuzzleQuestion, AIPuzzleQuestionSchema, PuzzleCategory, DifficultyLevel } from '../types/puzzles';
 import { z } from 'zod';
 import { getFallbackConceptExplanation } from './conceptFallbackService';
+import { UniversalConceptResponse } from '../types/universalAI';
 
 function isJsonResponse(res: Response): boolean {
   const contentType = res.headers.get('content-type') || '';
@@ -245,44 +246,8 @@ export interface ConceptLearningResource {
   whyRecommended: string;
 }
 
-export interface ConceptExplanation {
-  topic: string;
-  subject?: string;
-  difficultyLevel?: 'beginner' | 'intermediate' | 'advanced';
-  simpleExplanation: string;
-  detailedExplanation?: string;
-  equations?: ConceptEquation[];
-  importantConcepts: Array<{
-    title: string;
-    explanation: string;
-    icon?: string;
-  }>;
-  realWorldApplications: Array<{
-    title: string;
-    description: string;
-  }>;
-  diagram: {
-    type: 'flowchart' | 'sequence' | 'architecture' | 'steps';
-    title: string;
-    content: string;
-    caption: string;
-  };
-  matchedEnvironment?: {
-    id: string;
-    name: string;
-    relevance: string;
-    suggestedEventId?: string;
-  };
-  interactive3DConcept?: {
-    modelType: string;
-    title: string;
-    description: string;
-  };
-  learningResources?: ConceptLearningResource[];
-  followUpQuestions: string[];
-  groundingSources?: Array<{ title: string; url: string }>;
-  model?: string;
-}
+export type ConceptExplanation = UniversalConceptResponse;
+export type { UniversalConceptResponse };
 
 function getApiEndpoints(path: string): string[] {
   const configuredBase = ((import.meta as any).env?.VITE_API_BASE_URL || '').replace(/\/$/, '');
@@ -307,7 +272,7 @@ export async function exploreConceptAPI(
   topic: string,
   difficultyLevel: 'beginner' | 'intermediate' | 'advanced' = 'intermediate'
 ): Promise<{
-  concept: ConceptExplanation;
+  concept: UniversalConceptResponse;
   provider: string;
   model?: string;
   grounded?: boolean;

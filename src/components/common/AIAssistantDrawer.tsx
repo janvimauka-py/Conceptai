@@ -122,8 +122,8 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
       await recordAIChatEntry({
         contextEnv: activeEnvironment || 'general',
         question: trimmed,
-        answerSummary: res.concept.simpleExplanation,
-        conceptTitle: res.concept.topic,
+        answerSummary: res.concept.simpleExplanation || res.concept.answer || res.concept.summary || 'Concept guidance',
+        conceptTitle: res.concept.topic || res.concept.title || trimmed,
         difficultyLevel: 'intermediate',
       });
     } catch (err: any) {
@@ -233,9 +233,9 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
                     <Sparkles className="w-3 h-3" /> ConceptAI Explanation
                   </span>
                 </div>
-                <h4 className="text-sm font-extrabold text-slate-900">{answer.topic}</h4>
+                <h4 className="text-sm font-extrabold text-slate-900">{answer.topic || answer.title}</h4>
                 <p className="text-xs text-slate-700 leading-relaxed font-medium">
-                  {answer.simpleExplanation}
+                  {answer.simpleExplanation || answer.answer || answer.summary}
                 </p>
               </div>
 

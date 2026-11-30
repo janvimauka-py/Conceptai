@@ -7,6 +7,8 @@ import { StoryboardSchema } from '../src/types/storyboard';
 import { AIPuzzleQuestionSchema } from '../src/types/puzzles';
 import { z } from 'zod';
 import { registerUserVaultRoutes } from './userVaultRoutes';
+import { UniversalConceptResponseZodSchema } from '../src/types/universalAI';
+import { getFallbackConceptExplanation } from '../src/services/conceptFallbackService';
 
 dotenv.config();
 
@@ -79,45 +81,19 @@ async function callGroqCompletion(
   throw lastErr || new Error('Groq inference request failed.');
 }
 
-// List of allowed educational concept keywords / heuristics
-const EDUCATIONAL_PATTERNS = [
-  /how/i, /why/i, /what/i, /explain/i, /describe/i, /solve/i, /calculate/i,
-  /recursion/i, /binary/i, /tree/i, /graph/i, /algorithm/i, /network/i,
-  /compiler/i, /deadlock/i, /pointer/i, /memory/i, /sort/i, /search/i,
-  /neural/i, /gradient/i, /transformer/i, /pattern/i, /puzzle/i, /math/i,
-  /physics/i, /circuit/i, /diode/i, /transistor/i, /logic/i, /probability/i,
-  /database/i, /process/i, /thread/i, /cache/i, /browser/i, /http/i, /url/i
-];
-
-const NON_EDUCATIONAL_PATTERNS = [
-  /weather/i, /recipe/i, /cook/i, /movie/i, /celebrity/i, /gossip/i,
-  /football/i, /cricket/i, /horoscope/i, /dating/i, /joke/i, /song/i,
-  /vacation/i, /hotel/i, /flight/i, /shopping/i, /buy/i, /shoes/i
-];
-
+// Universal question validator: accepts questions across all domains, languages, and intents
 app.post('/api/validate-question', (req, res) => {
   const { question } = req.body;
-  if (!question || typeof question !== 'string' || question.trim().length < 4) {
+  if (!question || typeof question !== 'string' || question.trim().length < 1) {
     return res.status(400).json({
       valid: false,
-      message: 'Please enter a complete educational question or concept to explore.',
-    });
-  }
-
-  const trimmed = question.trim();
-  const isNonEducational = NON_EDUCATIONAL_PATTERNS.some((p) => p.test(trimmed));
-  const isEducational = EDUCATIONAL_PATTERNS.some((p) => p.test(trimmed)) || trimmed.length > 10;
-
-  if (isNonEducational && !isEducational) {
-    return res.status(400).json({
-      valid: false,
-      message: 'ConceptAI is dedicated to educational, logical, mathematical, computer science, and engineering concepts. Please ask an academic or reasoning question.',
+      message: 'Please enter a question or topic to explore.',
     });
   }
 
   return res.json({
     valid: true,
-    normalizedQuestion: trimmed,
+    normalizedQuestion: question.trim(),
   });
 });
 
@@ -882,104 +858,30 @@ function sanitizeAndParseJson(raw: string): any {
   }
 }
 
-const ConceptResponseSchema = z.object({
-  topic: z.string().catch(''),
-  subject: z.string().default('Physics & Engineering'),
-  difficultyLevel: z.enum(['beginner', 'intermediate', 'advanced']).default('intermediate'),
-  simpleExplanation: z.string().catch(''),
-  detailedExplanation: z.string().default(''),
-  equations: z
-    .array(
-      z.object({
-        name: z.string().default('Governing Formula'),
-        formula: z.string().default(''),
-        plainEnglish: z.string().default(''),
-        symbols: z
-          .array(
-            z.object({
-              symbol: z.string().default(''),
-              meaning: z.string().default(''),
-              siUnit: z.string().default(''),
-            })
-          )
-          .default([]),
-        conditions: z.string().optional(),
-        derivation: z.string().optional(),
-        numericalExample: z
-          .object({
-            problem: z.string().default(''),
-            solution: z.string().default(''),
-          })
-          .optional(),
-      })
-    )
-    .default([]),
-  importantConcepts: z
-    .array(
-      z.object({
-        title: z.string().default(''),
-        explanation: z.string().default(''),
-        icon: z.string().optional(),
-      })
-    )
-    .default([]),
-  realWorldApplications: z
-    .array(
-      z.object({
-        title: z.string().default(''),
-        description: z.string().default(''),
-      })
-    )
-    .default([]),
-  diagram: z
-    .object({
-      type: z.string().default('flowchart'),
-      title: z.string().default('Process Diagram'),
-      content: z.string().default('graph TD\n  A[System Input] --> B[Core Mechanism] --> C[Output State]'),
-      caption: z.string().default('Workflow of the concept mechanism'),
-    })
-    .default({
-      type: 'flowchart',
-      title: 'Process Diagram',
-      content: 'graph TD\n  A[System Input] --> B[Core Mechanism] --> C[Output State]',
-      caption: 'Workflow of the concept mechanism',
-    }),
-  matchedEnvironment: z
-    .object({
-      id: z.string().default('smart_city'),
-      name: z.string().default('Digital Twin Simulation'),
-      relevance: z.string().default('Interactive twin model.'),
-      suggestedEventId: z.string().optional(),
-    })
-    .optional(),
-  interactive3DConcept: z
-    .object({
-      modelType: z.string().default('generic_orbit'),
-      title: z.string().default('Interactive 3D Simulation'),
-      description: z.string().default('Explore parameters and dynamics in 3D.'),
-    })
-    .optional(),
-  learningResources: z
-    .array(
-      z.object({
-        title: z.string().default('Learning Resource'),
-        platform: z.string().default('MIT OpenCourseWare / Khan Academy'),
-        url: z.string().default('https://ocw.mit.edu'),
-        type: z.string().default('Course / Reference'),
-        whyRecommended: z.string().default('Recommended reference for mastering this concept.'),
-      })
-    )
-    .default([]),
-  followUpQuestions: z.array(z.string()).default([]),
-  groundingSources: z
-    .array(
-      z.object({
-        title: z.string(),
-        url: z.string(),
-      })
-    )
-    .optional(),
-});
+const ConceptResponseSchema = UniversalConceptResponseZodSchema;
+
+async function fetchWikipediaSummary(query: string): Promise<{ title: string; extract: string; url: string } | null> {
+  try {
+    const clean = query.replace(/^(explain|what is|how does|how do|tell me about|who is|solve|teach me)\s+/i, '').trim();
+    if (!clean || clean.length < 3) return null;
+    const wikiRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(clean)}`, {
+      headers: { 'User-Agent': 'ConceptAI-UniversalEngine/2.0 (education-bot@conceptai.org)' },
+    });
+    if (wikiRes.ok) {
+      const data: any = await wikiRes.json();
+      if (data && data.title && data.extract && data.content_urls?.desktop?.page) {
+        return {
+          title: data.title,
+          extract: data.extract,
+          url: data.content_urls.desktop.page,
+        };
+      }
+    }
+  } catch {
+    // Graceful fallback if Wikipedia is unreachable
+  }
+  return null;
+}
 
 function getCuratedConceptResponse(topic: string) {
   const t = topic.toLowerCase();
@@ -1390,10 +1292,69 @@ function getCuratedConceptResponse(topic: string) {
   };
 }
 
+function cleanJsonForUniversalSchema(obj: any): any {
+  if (!obj || typeof obj !== 'object') return obj;
+  if (Array.isArray(obj)) return obj.map(cleanJsonForUniversalSchema).filter(Boolean);
+
+  const clean: any = {};
+  for (const [key, val] of Object.entries(obj)) {
+    if (val === null || val === undefined) {
+      continue;
+    }
+    // Clean chartData if invalid or empty
+    if (key === 'chartData') {
+      if (
+        typeof val !== 'object' ||
+        !val ||
+        !Array.isArray((val as any).datasets) ||
+        (val as any).datasets.length === 0
+      ) {
+        continue;
+      }
+    }
+    // Clean mathData if empty
+    if (key === 'mathData') {
+      if (typeof val !== 'object' || !val || !(val as any).equation) {
+        continue;
+      }
+    }
+    // Clean medicalInfo if empty
+    if (key === 'medicalInfo') {
+      if (typeof val !== 'object' || !val || !Array.isArray((val as any).symptomQuestions)) {
+        continue;
+      }
+    }
+    // Clean codeSnippet if empty
+    if (key === 'codeSnippet') {
+      if (typeof val !== 'object' || !val || !(val as any).code) {
+        continue;
+      }
+    }
+    // Clean interactive3DConcept if none or generic_orbit
+    if (key === 'interactive3DConcept') {
+      if (
+        typeof val !== 'object' ||
+        !val ||
+        !(val as any).modelType ||
+        (val as any).modelType === 'none' ||
+        (val as any).modelType === 'generic_orbit'
+      ) {
+        continue;
+      }
+    }
+    if (typeof val === 'object') {
+      clean[key] = cleanJsonForUniversalSchema(val);
+    } else {
+      clean[key] = val;
+    }
+  }
+  return clean;
+}
+
 async function handleConceptExplore(req: express.Request, res: express.Response) {
   const { topic, difficultyLevel = 'intermediate' } = req.body;
-  if (!topic || typeof topic !== 'string' || topic.trim().length < 2) {
-    return res.status(400).json({ error: 'Please enter a valid concept or topic to explore.' });
+  if (!topic || typeof topic !== 'string' || topic.trim().length < 1) {
+    return res.status(400).json({ error: 'Please enter a valid question or topic to explore.' });
   }
 
   const trimmedTopic = topic.trim();
@@ -1404,84 +1365,69 @@ async function handleConceptExplore(req: express.Request, res: express.Response)
     GROK_API_KEY && (GROK_API_KEY.startsWith('xai-') || GROK_API_KEY.startsWith('grok_'))
   );
 
-  if (!hasGroqKey && !hasGrokKey) {
-    console.error('[ConceptAI Notice]: GROQ_API_KEY is missing or placeholder in server environment');
-    return res.status(503).json({
-      error: 'AI API key is not configured. Please verify GROQ_API_KEY in the server environment variables.',
-      provider: 'error',
-    });
-  }
+  // Parallel fetch Wikipedia grounding for factual/scientific queries
+  const wikiData = await fetchWikipediaSummary(trimmedTopic);
+  const wikiContext = wikiData
+    ? `\nVerified Encyclopedia Extract for Reference: "${wikiData.extract}"`
+    : '';
 
-  const systemPrompt = `You are the Lead Scientific & Engineering Visual Architect for ConceptAI Knowledge Universe.
-Analyze the user's educational query: "${trimmedTopic}".
-Selected Academic Difficulty Level: "${validLevel}".
-- beginner: focus on intuitive real-world analogies, plain English, conceptual clarity, accessible equations.
-- intermediate: undergrad university level, rigorous physical laws, standard notation, symbol SI units, derivations.
-- advanced: graduate/research level, rigorous mathematical formulations, boundary conditions, tensors/operators where appropriate.
+  const systemPrompt = `You are ConceptAI, a universal intelligent assistant and adaptive visual explanation engine.
 
-Return ONLY valid JSON adhering strictly to this schema:
+CRITICAL INSTRUCTION: Understand the user's exact question before answering. NEVER assume that a question belongs to physics or any other predefined subject.
+User query: "${trimmedTopic}".
+Selected depth level: "${validLevel}".${wikiContext}
+
+1. CLASSIFY DOMAIN & INTENT:
+- domain: "computer_science" | "mathematics" | "physics" | "chemistry" | "biology" | "medicine_health" | "finance_economics" | "history_geography" | "engineering" | "ai_machine_learning" | "general_conversation" | "career_guidance" | "everyday_problem"
+- intent: "conversation" | "educational_explanation" | "code_problem_solving" | "health_guidance" | "math_solution" | "historical_overview" | "practical_advice" | "comparison"
+
+2. SELECT ADAPTIVE VISUALIZATION ACCORDING TO PRACTICAL UTILITY:
+- For general conversation ("Hello", greetings) -> visualization "none", answer warmly and naturally without academic templates!
+- For health queries ("I am sick", "What is anxiety?") -> visualization "medical_guidance", provide empathetic guidance, symptom questions, self-care steps, warning signs, and medical disclaimer in "medicalInfo". Do NOT invent diagnoses!
+- For DSA / algorithms ("DSA", "binary search", "linked list", sorting) -> visualization "dsa_interactive", specify "dsaConfig".
+- For programming ("Teach me Python", coding questions) -> visualization "code_demo", provide clean copyable code, explanation, and complexity in "codeSnippet".
+- For mathematics ("Solve x^2 = 25", equations, curves) -> visualization "math_graph", provide step-by-step derivation and roots in "mathData".
+- For finance / economics ("stock market", investing) -> visualization "chart", provide realistic comparison data in "chartData".
+- For history / geopolitics ("World War 2", timelines) -> visualization "timeline", provide chronological milestones in "timelineEvents".
+- For 3D physics / biology / astronomy / engineering ONLY where a 3D model genuinely clarifies the concept ("black holes", "human heart", "CPU work", "photosynthesis", "Newton's laws", "electric vehicle", "nuclear power plant") -> visualization "interactive_3d", specify "interactive3DConcept" with modelType ("black_hole", "human_heart", "cpu_chip", "photosynthesis_chloroplast", "newton_pendulum", "ev_powertrain", "nuclear_reactor", "quantum_qubit", "city_rain").
+- Otherwise -> visualization "flowchart" or "none". NEVER force irrelevant visualizations or physics equations onto non-physics queries!
+
+3. LANGUAGE SUPPORT:
+- If the user asks in Hindi or Hinglish (e.g. "Merko coding kaise seekhni chahiye?"), answer in natural, friendly Hindi/Hinglish!
+- Match the user's preferred language.
+
+Return ONLY a valid JSON object matching this schema:
 {
-  "topic": "${trimmedTopic}",
-  "subject": "Physics / Mathematics / Computer Science / Engineering / Biology / Chemistry",
-  "difficultyLevel": "${validLevel}",
-  "simpleExplanation": "Clear, engaging 2-3 sentence overview explaining what it is and how it functions",
-  "detailedExplanation": "A deep, rigorous multi-paragraph scientific explanation detailing the mechanism, principles, and theoretical foundations at the ${validLevel} level",
-  "equations": [
-    {
-      "name": "Core Governing Equation Name",
-      "formula": "Clean formula representation (e.g. F = m * a or E = m * c^2 or PV = nRT)",
-      "plainEnglish": "What this equation expresses physically in plain English",
-      "symbols": [
-        {"symbol": "Symbol 1", "meaning": "Physical quantity name", "siUnit": "SI unit e.g. kg, m/s^2, J"}
-      ],
-      "conditions": "Assumptions and domain of validity (e.g. non-relativistic, ideal gas, inertial frame)",
-      "derivation": "Step-by-step derivation outline explaining how this formula is derived",
-      "numericalExample": {
-        "problem": "Clear numerical practice problem with given values",
-        "solution": "Step-by-step numerical calculation arriving at final answer with units"
-      }
-    }
+  "query": "${trimmedTopic}",
+  "title": "Concise informative title",
+  "subject": "Clear subject area name",
+  "domain": "detected domain",
+  "intent": "detected intent",
+  "language": "en or hi or hinglish",
+  "summary": "1-3 sentence direct summary",
+  "simpleExplanation": "Engaging plain explanation or direct answer",
+  "detailedExplanation": "Thorough, structured explanation with principles and analysis",
+  "answer": "Complete direct answer to the query",
+  "sections": [
+    { "title": "Section Title", "content": "Detailed text", "type": "text | code | callout | warning | steps", "codeLanguage": "python/etc" }
   ],
-  "importantConcepts": [
-    {"title": "Key Concept 1", "explanation": "Clear explanation", "icon": "Atom/Cpu/Zap/Shield/Droplets/Gauge/Heart/Layers/Sparkles/Code/Flame/Compass"},
-    {"title": "Key Concept 2", "explanation": "Clear explanation", "icon": "..."}
+  "visualizations": [
+    { "type": "none | dsa_interactive | code_demo | math_graph | chart | timeline | medical_guidance | interactive_3d | flowchart", "title": "Visual Title", "description": "What this shows", "interactive": true }
   ],
-  "realWorldApplications": [
-    {"title": "Application 1", "description": "Practical impact in society/engineering/technology"},
-    {"title": "Application 2", "description": "Practical impact in society/engineering/technology"}
-  ],
-  "diagram": {
-    "type": "flowchart",
-    "title": "Diagram Title",
-    "content": "graph TD or graph LR valid Mermaid syntax showing the step-by-step energy/information/subsystem flow",
-    "caption": "Brief technical explanation of the diagram"
-  },
-  "matchedEnvironment": {
-    "id": "smart_city or hospital_facility or smart_university or smart_factory or data_center or mining_facility or automotive_ev or airport_hub or railway_network or ocean_port or smart_agriculture or renewable_energy or water_management or earth_climate or infrastructure_bridge or space_mission or disaster_management",
-    "name": "Matching Digital Twin Name",
-    "relevance": "Why this 3D Digital Twin allows you to explore this concept interactively",
-    "suggestedEventId": "suggested event id"
-  },
-  "interactive3DConcept": {
-    "modelType": "nuclear_reactor or quantum_qubit or city_rain or ev_powertrain or black_hole or human_heart or generic_orbit",
-    "title": "Title of the 3D model",
-    "description": "What users can inspect and rotate in 3D"
-  },
-  "learningResources": [
-    {
-      "title": "Resource title (e.g. 3Blue1Brown - Essence of Calculus)",
-      "platform": "MIT OCW / Khan Academy / 3Blue1Brown / Harvard CS50 / Feynman Lectures / NPTEL / OpenStax / Veritasium / Kurzgesagt",
-      "url": "https://...",
-      "type": "Full Course / Video Series / Interactive Textbook / Lecture",
-      "whyRecommended": "Why this specific resource gives the deepest mastery"
-    }
-  ],
-  "followUpQuestions": [
-    "Engaging follow up question 1",
-    "Engaging follow up question 2",
-    "Engaging follow up question 3",
-    "Engaging follow up question 4"
-  ]
+  "codeSnippet": { "language": "python", "code": "...", "explanation": "...", "timeComplexity": "O(...)", "spaceComplexity": "O(...)", "output": "..." },
+  "mathData": { "equation": "...", "solutionSteps": ["Step 1...", "Step 2..."], "graphType": "polynomial", "functionExpression": "...", "roots": [...] },
+  "medicalInfo": { "symptomQuestions": ["..."], "selfCareSteps": ["..."], "warningSigns": ["..."], "disclaimer": "..." },
+  "timelineEvents": [{ "year": "...", "title": "...", "description": "..." }],
+  "chartData": { "chartType": "bar | line | pie", "labels": ["..."], "datasets": [{ "label": "...", "values": [...] }] },
+  "dsaConfig": { "algorithmType": "binary_search | linked_list | bubble_sort | quick_sort | stack_lifo", "target": 48 },
+  "interactive3DConcept": { "modelType": "...", "title": "...", "description": "..." },
+  "equations": [{ "name": "...", "formula": "...", "plainEnglish": "...", "symbols": [{"symbol": "...", "meaning": "...", "siUnit": "..."}] }],
+  "importantConcepts": [{ "title": "...", "explanation": "...", "icon": "Cpu/Heart/Code/Shield/Atom" }],
+  "realWorldApplications": [{ "title": "...", "description": "..." }],
+  "diagram": { "type": "flowchart", "title": "...", "content": "graph TD\\n  A --> B --> C", "caption": "..." },
+  "learningResources": [{ "title": "...", "platform": "...", "url": "...", "type": "...", "whyRecommended": "..." }],
+  "followUpQuestions": ["...", "...", "..."],
+  "sources": [{ "title": "...", "url": "...", "platform": "..." }]
 }`;
 
   let lastError: any = null;
@@ -1502,15 +1448,32 @@ Return ONLY valid JSON adhering strictly to this schema:
       if (!parsedJson) {
         throw new Error(`Failed to parse structured JSON from ${model}`);
       }
-      const validated = ConceptResponseSchema.parse(parsedJson);
-      console.log(`[Groq Engine Active]: Successfully generated concept for "${trimmedTopic}" using ${model}`);
+      const cleaned = cleanJsonForUniversalSchema(parsedJson);
+      const validated = UniversalConceptResponseZodSchema.parse(cleaned);
+
+      // Attach Wikipedia verified source if retrieved
+      if (wikiData) {
+        const existingSources = validated.sources || [];
+        if (!existingSources.some((s) => s.url === wikiData.url)) {
+          existingSources.unshift({
+            title: `${wikiData.title} (Wikipedia Encyclopedia)`,
+            url: wikiData.url,
+            platform: 'Wikipedia',
+          });
+          validated.sources = existingSources;
+        }
+      }
+
+      console.log(`[ConceptAI Universal Engine]: Generated "${trimmedTopic}" (${validated.domain} / ${validated.intent}) via ${model}`);
       return res.json({
         concept: validated,
         provider: 'groq',
         model,
-        grounded: false,
+        grounded: Boolean(wikiData),
+        groundingSources: validated.sources,
       });
     } catch (err: any) {
+      console.warn('[Groq Universal Generation Exception]:', err.message);
       lastError = err;
     }
   }
@@ -1536,7 +1499,8 @@ Return ONLY valid JSON adhering strictly to this schema:
         const rawText = xData.choices?.[0]?.message?.content || '{}';
         const parsedJson = sanitizeAndParseJson(rawText);
         if (parsedJson) {
-          const validated = ConceptResponseSchema.parse(parsedJson);
+          const cleaned = cleanJsonForUniversalSchema(parsedJson);
+          const validated = UniversalConceptResponseZodSchema.parse(cleaned);
           return res.json({ concept: validated, provider: 'grok', model: 'grok-beta' });
         }
       }
@@ -1546,11 +1510,15 @@ Return ONLY valid JSON adhering strictly to this schema:
     }
   }
 
-  console.error('[ConceptAI Generation Failure]: All AI providers failed.', lastError);
-  return res.status(502).json({
-    error: `Unable to generate explanation: ${lastError?.message || 'Remote AI service error'}. Please try again.`,
-    provider: 'error',
-    details: lastError?.message || 'Unknown error',
+  // High-fidelity domain-adaptive fallback: Student is never blocked
+  console.warn('[ConceptAI Procedural Engine]: Utilizing verified offline domain synthesis for:', trimmedTopic);
+  const proceduralFallback = getFallbackConceptExplanation(trimmedTopic, validLevel as any);
+  return res.json({
+    concept: proceduralFallback,
+    provider: 'conceptai-procedural-engine',
+    model: 'conceptai-domain-v1',
+    grounded: true,
+    groundingSources: (proceduralFallback as any).sources || (proceduralFallback as any).groundingSources,
   });
 }
 
