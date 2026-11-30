@@ -12,18 +12,20 @@ import { SpaceTwinExperience } from './space/SpaceTwinExperience';
 import { UnifiedDomainExperience } from './domains/UnifiedDomainExperience';
 import { ManagedDomainEnvId } from '../../services/simulationEngines/domainRegistry';
 import { DataProvenanceBadge } from '../common/DataProvenanceBadge';
-import { ArrowLeft, MapPin, ChevronDown } from 'lucide-react';
+import { ArrowLeft, MapPin, ChevronDown, Bot } from 'lucide-react';
 
 interface EnvironmentViewerProps {
   environment: TwinEnvironmentId;
   onBackToHub: () => void;
   onSwitchEnvironment: (env: TwinEnvironmentId) => void;
+  onOpenAIAssistant?: () => void;
 }
 
 export const EnvironmentViewer: React.FC<EnvironmentViewerProps> = ({
   environment,
   onBackToHub,
   onSwitchEnvironment,
+  onOpenAIAssistant,
 }) => {
   const metadata = getEnvironmentMetadata(environment);
   const catSpec = getCategoryForEnvironment(environment);
@@ -96,8 +98,19 @@ export const EnvironmentViewer: React.FC<EnvironmentViewerProps> = ({
           </div>
         </div>
 
-        <div className="text-[11px] text-studioText-muted max-w-md sm:text-right">
-          {metadata.tagline}
+        <div className="flex items-center gap-3">
+          <div className="hidden xl:block text-[11px] text-studioText-muted max-w-sm text-right">
+            {metadata.tagline}
+          </div>
+          {onOpenAIAssistant && (
+            <button
+              onClick={onOpenAIAssistant}
+              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#6366F1] hover:opacity-95 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 shrink-0 transition-opacity"
+            >
+              <Bot className="w-3.5 h-3.5" />
+              <span>Ask AI Guide</span>
+            </button>
+          )}
         </div>
       </div>
 

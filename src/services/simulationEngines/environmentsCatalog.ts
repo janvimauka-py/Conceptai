@@ -120,7 +120,7 @@ export const ENVIRONMENTS_CATALOG: EnvironmentMetadata[] = [
   },
   {
     id: 'data_center',
-    name: 'Data Center Twin',
+    name: 'Data Centre Twin',
     group: 'industry',
     groupLabel: 'Industry & Technology',
     tagline: 'Hyperscale server cooling loops, PUE & compute workloads',

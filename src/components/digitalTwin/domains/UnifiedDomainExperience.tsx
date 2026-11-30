@@ -190,6 +190,7 @@ export const UnifiedDomainExperience: React.FC<UnifiedDomainExperienceProps> = (
         onSelectEvent={handleSelectEvent}
         appliedSolutions={simState.appliedSolutions}
         onApplySolution={handleToggleSolution}
+        onInspectObject={(obj) => setInspectedObj(obj)}
         onOpenHumanImpact={() => {
           setHighlightAffected(true);
           setActiveDrawer('human_impact');

@@ -200,6 +200,7 @@ export const SpaceTwinExperience: React.FC<SpaceTwinExperienceProps> = ({
         onSelectEvent={handleSelectEvent}
         appliedSolutions={simState.appliedSolutions}
         onApplySolution={handleToggleSolution}
+        onInspectObject={(obj) => setInspectedObj(obj)}
         onOpenHumanImpact={() => {
           setHighlightAffected(true);
           setActiveDrawer('human_impact');

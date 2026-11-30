@@ -9,17 +9,19 @@ import {
 
 export type SpaceEventId =
   | 'normal'
+  | 'asteroid_approach'
   | 'power_disruption'
+  | 'orbital_debris'
+  | 'solar_storm'
   | 'comms_disruption'
   | 'thermal_failure'
-  | 'solar_degradation'
-  | 'orbital_debris';
+  | 'solar_degradation';
 
 export interface SpaceSimulationState {
   eventId: SpaceEventId;
   stage: HumanImpactStage;
   appliedSolutions: string[];
-  activeZone: number; // 0=Launch Complex, 1=Satellites & Orbit, 2=Space Station, 3=Lunar Base
+  activeZone: number; // 0=Solar System & Deep Space, 1=3D Black Hole Lab, 2=Orbital Station & Satellites, 3=Lunar & Launch Base
   // Physical modeled telemetry
   solarOutputPercent: number;
   batteryReservePercent: number;
@@ -30,34 +32,36 @@ export interface SpaceSimulationState {
   moduleInternalTempC: number;
   radiatorLoopHealthy: boolean;
   debrisAlertActive: boolean;
+  asteroidThreatActive: boolean;
+  solarStormActive: boolean;
 }
 
 export const SPACE_ZONES: InteriorFloorSpec[] = [
   {
     floorNumber: 0,
-    label: 'Zone 1: Launch Complex & Mission Control',
-    rooms: ['Launch Pad', 'Umbilical Tower', 'Rocket Assembly (VAB)', 'Mission Control', 'Tracking Dish'],
-    cameraPosition: [18, 12, 20],
-    cameraTarget: [0, 2, 0],
+    label: 'Zone 1: Solar System, Nebulae & Planets',
+    rooms: ['Sun Corona', 'Inner Planets', 'Earth & Moon', 'Gas Giants & Asteroid Belt', 'Deep-Space Galaxy'],
+    cameraPosition: [0, 14, 24],
+    cameraTarget: [0, 0, 0],
   },
   {
     floorNumber: 1,
-    label: 'Zone 2: Earth Orbit Satellites & Debris',
-    rooms: ['Comms Sat', 'Weather Sat', 'Earth Observation Sat', 'Nav Sat', 'Ground Relay'],
-    cameraPosition: [0, 5, 11],
+    label: 'Zone 2: 3D Black Hole & Gravitational Lensing',
+    rooms: ['Event Horizon', 'Relativistic Accretion Disk', 'Gravitational Lensing Halo', 'Polar Jets'],
+    cameraPosition: [0, 4.8, 12],
     cameraTarget: [0, 0, 0],
   },
   {
     floorNumber: 2,
-    label: 'Zone 3: Modular Space Station',
-    rooms: ['Research Module', 'Crew Living', 'Docking Node', 'Solar Arrays', 'Thermal Radiators'],
+    label: 'Zone 3: Space Station, Satellites & Astronauts',
+    rooms: ['Research Module', 'Crew Living', 'Docking Node', 'Solar Arrays', 'Satellite Constellation'],
     cameraPosition: [10, 7, 13],
     cameraTarget: [0, 0, 0],
   },
   {
     floorNumber: 3,
-    label: 'Zone 4: Lunar Research Base',
-    rooms: ['Habitation Modules', 'Science Lab', 'Rover Garage', 'Solar Farm', 'Landing Pad'],
+    label: 'Zone 4: Lunar Research Base & Spacecraft',
+    rooms: ['Habitation Domes', 'Science Lab', 'Rover Garage', 'Solar Farm', 'Launch Complex'],
     cameraPosition: [14, 9, 15],
     cameraTarget: [0, 0.5, 0],
   },
@@ -65,49 +69,58 @@ export const SPACE_ZONES: InteriorFloorSpec[] = [
 
 export const SPACE_EVENTS: EngineeringEventOption[] = [
   {
+    id: 'asteroid_approach',
+    title: 'Asteroid Approaching Earth (Kinetic Deflection Scenario)',
+    category: 'Planetary Defense',
+    shortDescription:
+      'Hypothetical near-Earth asteroid trajectory enters inner monitoring corridor; evaluate DART kinetic impactor deflection.',
+    provenance: 'HYPOTHETICAL',
+    initialParameters: { eventId: 'asteroid_approach' },
+  },
+  {
     id: 'power_disruption',
-    title: 'Space Simulation 1: Station / Module Power Disruption',
+    title: 'Satellite / Station Power Malfunction',
     category: 'Orbital Power Allocation',
     shortDescription:
-      'Power bus drops in Station Research Module. Life support switches to battery storage while non-essential science payloads are shed.',
+      'Solar regulator fault drops bus voltage on Station & Satellites; life support switches to battery reserve.',
     provenance: 'HYPOTHETICAL',
     initialParameters: { eventId: 'power_disruption' },
   },
   {
+    id: 'orbital_debris',
+    title: 'Space Debris Collision Risk',
+    category: 'Orbital Safety Concepts',
+    shortDescription:
+      'High-velocity orbital debris belt crosses Station altitude; triggers conjunction alert and thruster avoidance.',
+    provenance: 'HYPOTHETICAL',
+    initialParameters: { eventId: 'orbital_debris' },
+  },
+  {
+    id: 'solar_storm',
+    title: 'Severe Solar Storm (Coronal Mass Ejection)',
+    category: 'Space Weather',
+    shortDescription:
+      'Solar CME particle surge stresses satellite electronics, disturbs communications, and intensifies polar auroras.',
+    provenance: 'HYPOTHETICAL',
+    initialParameters: { eventId: 'solar_storm' },
+  },
+  {
     id: 'comms_disruption',
-    title: 'Space Simulation 2: Primary Ground-Space Link Loss',
+    title: 'Spacecraft Communication Failure',
     category: 'Telemetry & Relay',
     shortDescription:
-      'Atmospheric storm or antenna tracking error interrupts direct ground station downlink; system evaluates backup orbital relay links.',
+      'Direct ground station downlink lost; spacecraft switches to autonomous safe-mode awaiting optical/GEO relay.',
     provenance: 'HYPOTHETICAL',
     initialParameters: { eventId: 'comms_disruption' },
   },
   {
     id: 'thermal_failure',
-    title: 'Space Simulation 3: Thermal Control Radiator Loop Fault',
+    title: 'Thermal Control Radiator Loop Fault',
     category: 'Thermal Regulation',
     shortDescription:
-      'Ammonia cooling loop flow reduction elevates Space Station internal temperature above safe astronaut comfort limits.',
+      'Cooling loop flow reduction elevates Space Station internal cabin temperature above comfort limits.',
     provenance: 'HYPOTHETICAL',
     initialParameters: { eventId: 'thermal_failure' },
-  },
-  {
-    id: 'solar_degradation',
-    title: 'Space Simulation 4: Solar Array Performance Reduction',
-    category: 'Energy Redundancy',
-    shortDescription:
-      'Lunar dust accumulation or micrometeoroid cell degradation drops array yield from 100% to 45%, draining battery buffers.',
-    provenance: 'HYPOTHETICAL',
-    initialParameters: { eventId: 'solar_degradation' },
-  },
-  {
-    id: 'orbital_debris',
-    title: 'Space Simulation 5: Hypothetical Orbital Debris Conjunction',
-    category: 'Orbital Safety Concepts',
-    shortDescription:
-      'Educational visualization using clearly labelled HYPOTHETICAL debris fragments to explain conjunction risk and avoidance concepts.',
-    provenance: 'HYPOTHETICAL',
-    initialParameters: { eventId: 'orbital_debris' },
   },
 ];
 
@@ -155,7 +168,7 @@ export function createInitialSpaceState(): SpaceSimulationState {
     eventId: 'normal',
     stage: 'NORMAL',
     appliedSolutions: [],
-    activeZone: 2, // Start at Space Station or allow jumping cleanly across Launch / Orbit / Station / Lunar
+    activeZone: 0, // Start in immersive Solar System & Deep Space Universe (switch cleanly to Black Hole, Station, Lunar Base)
     solarOutputPercent: 100,
     batteryReservePercent: 92,
     lifeSupportPowered: true,
@@ -165,6 +178,8 @@ export function createInitialSpaceState(): SpaceSimulationState {
     moduleInternalTempC: 21,
     radiatorLoopHealthy: true,
     debrisAlertActive: false,
+    asteroidThreatActive: false,
+    solarStormActive: false,
   });
 }
 
@@ -172,17 +187,26 @@ export function applySpaceEvent(
   prev: SpaceSimulationState,
   eventId: SpaceEventId
 ): SpaceSimulationState {
+  const nextZone =
+    eventId === 'asteroid_approach' || eventId === 'solar_storm'
+      ? 0
+      : eventId === 'orbital_debris' || eventId === 'power_disruption' || eventId === 'comms_disruption' || eventId === 'thermal_failure'
+      ? 2
+      : prev.activeZone;
   return computeSpaceState({
     ...prev,
     eventId,
+    activeZone: nextZone,
     stage: eventId === 'normal' ? 'NORMAL' : prev.appliedSolutions.length > 0 ? 'SOLUTION' : 'EVENT',
-    solarOutputPercent: eventId === 'solar_degradation' ? 42 : eventId === 'power_disruption' ? 50 : 100,
+    solarOutputPercent: eventId === 'solar_degradation' || eventId === 'solar_storm' ? 42 : eventId === 'power_disruption' ? 50 : 100,
     batteryReservePercent: eventId === 'power_disruption' ? 46 : eventId === 'solar_degradation' ? 52 : 92,
     nonEssentialLabsPaused: eventId === 'power_disruption',
-    primaryCommsOnline: eventId !== 'comms_disruption',
+    primaryCommsOnline: eventId !== 'comms_disruption' && eventId !== 'solar_storm',
     radiatorLoopHealthy: eventId !== 'thermal_failure',
-    moduleInternalTempC: eventId === 'thermal_failure' ? 38 : 21,
+    moduleInternalTempC: eventId === 'thermal_failure' ? 38 : eventId === 'solar_storm' ? 29 : 21,
     debrisAlertActive: eventId === 'orbital_debris',
+    asteroidThreatActive: eventId === 'asteroid_approach',
+    solarStormActive: eventId === 'solar_storm',
   });
 }
 

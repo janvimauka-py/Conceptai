@@ -1,4 +1,5 @@
 import { TwinEnvironmentId } from '../../types/digitalTwin';
+import { EXTENDED_TWELVE_PROBLEMS } from './extendedProblemsRegistry';
 
 export interface AffectedCharacterProfile {
   name: string;
@@ -16,11 +17,14 @@ export interface RealWorldProblemSpec {
   category: string;
   eventId: string;
   solutionId: string;
+  affectedComponentId?: string;
   whatIsTheProblem: string;
   whyDoesItHappen: string;
   whatHappensInRealLife: string;
   whoIsAffected: AffectedCharacterProfile[];
   howCanWeSolveIt: string;
+  stepByStep?: string[];
+  realLifeExample?: string;
   prevention: string;
   simulationAction: string;
   beforeVsAfter: {
@@ -1187,6 +1191,8 @@ export const UNIVERSAL_PROBLEMS_REGISTRY: Record<TwinEnvironmentId, RealWorldPro
 };
 
 export function getProblemsForEnvironment(envId: TwinEnvironmentId): RealWorldProblemSpec[] {
+  const extended = EXTENDED_TWELVE_PROBLEMS[envId];
+  if (extended && extended.length > 0) return extended;
   return UNIVERSAL_PROBLEMS_REGISTRY[envId] || UNIVERSAL_PROBLEMS_REGISTRY['smart_city'];
 }
 

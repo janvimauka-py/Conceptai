@@ -3,6 +3,8 @@ import { AuthProvider } from './context/AuthContext';
 import { ProgressProvider } from './context/ProgressContext';
 import { LearningProvider, useLearning } from './context/LearningContext';
 import { Navbar, NavTab } from './components/common/Navbar';
+import { LeftSidebar } from './components/common/LeftSidebar';
+import { AIAssistantDrawer } from './components/common/AIAssistantDrawer';
 import { HomePage } from './pages/HomePage';
 import { LogicArenaPage } from './pages/LogicArenaPage';
 import { DigitalTwinLabPage } from './pages/DigitalTwinLabPage';
@@ -15,7 +17,7 @@ import { ShareModal } from './components/modals/ShareModal';
 import { AuthModal } from './components/modals/AuthModal';
 import { ErrorRetryModal } from './components/modals/ErrorRetryModal';
 import { TwinEnvironmentId } from './types/digitalTwin';
-import { Box } from 'lucide-react';
+import { Box, Bot } from 'lucide-react';
 
 const AppContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>('home');
@@ -23,6 +25,7 @@ const AppContent: React.FC = () => {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [errorModalOpen, setErrorModalOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
 
   const {
     visualStyle,
@@ -55,38 +58,79 @@ const AppContent: React.FC = () => {
     setActiveTab('digital_twin_lab');
   };
 
+  const handleSearchClick = () => {
+    setActiveTab('home');
+    setTimeout(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const searchInput = document.querySelector<HTMLInputElement>(
+        'input[placeholder*="Search any concept"], input[placeholder*="Ask anything"]'
+      );
+      searchInput?.focus();
+    }, 80);
+  };
+
+  const handleSelectTab = (tab: NavTab) => {
+    setActiveTab(tab);
+    if (tab !== 'digital_twin_lab') {
+      setActiveTwinEnv(null);
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-conceptBg text-conceptText flex flex-col selection:bg-conceptPrimary/20 selection:text-conceptPrimary">
-      {/* Top Navigation */}
+    <div className="min-h-screen text-slate-900 flex flex-col selection:bg-blue-500/20 selection:text-blue-700">
+      {/* Top Floating Glass Navigation */}
       <Navbar
         activeTab={activeTab}
-        onSelectTab={(tab) => {
-          setActiveTab(tab);
-          if (tab !== 'digital_twin_lab') {
-            setActiveTwinEnv(null);
-          }
-        }}
+        onSelectTab={handleSelectTab}
+        onSearchClick={handleSearchClick}
         onOpenAuth={() => setAuthModalOpen(true)}
       />
 
-      {/* Main View Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        {activeTab === 'home' && (
-          <HomePage
-            onNavigate={(tab) => setActiveTab(tab)}
-            onSelectConceptPrompt={handleSelectConceptPrompt}
-          />
-        )}
-        {activeTab === 'logic_arena' && <LogicArenaPage />}
-        {activeTab === 'digital_twin_lab' && (
-          <DigitalTwinLabPage
-            initialEnvironment={activeTwinEnv}
-            onClearInitialEnvironment={() => setActiveTwinEnv(null)}
-          />
-        )}
-        {activeTab === 'progress' && <ProgressPage />}
-        {activeTab === 'profile' && <ProfilePage onOpenAuth={() => setAuthModalOpen(true)} />}
-      </main>
+      {/* Main Layout Shell: Left Vertical Sidebar + Main Content */}
+      <div className="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 pt-4 flex items-start gap-5">
+        <LeftSidebar
+          activeTab={activeTab}
+          onSelectTab={handleSelectTab}
+          onSearchClick={handleSearchClick}
+          onOpenSettings={() => setShowStyleModal(true)}
+          onOpenAIAssistant={() => setAiAssistantOpen(true)}
+        />
+
+        <main className="flex-1 min-w-0">
+          {activeTab === 'home' && (
+            <HomePage
+              onNavigate={handleSelectTab}
+              onSelectConceptPrompt={handleSelectConceptPrompt}
+            />
+          )}
+          {activeTab === 'logic_arena' && <LogicArenaPage />}
+          {activeTab === 'digital_twin_lab' && (
+            <DigitalTwinLabPage
+              selectedEnvironment={activeTwinEnv}
+              onSelectEnvironment={(env) => setActiveTwinEnv(env)}
+              onOpenAIAssistant={() => setAiAssistantOpen(true)}
+            />
+          )}
+          {activeTab === 'progress' && <ProgressPage />}
+          {activeTab === 'profile' && <ProfilePage onOpenAuth={() => setAuthModalOpen(true)} />}
+        </main>
+      </div>
+
+      {/* Mobile Floating AI Assistant Trigger */}
+      <button
+        onClick={() => setAiAssistantOpen(true)}
+        aria-label="Ask AI Assistant"
+        className="lg:hidden fixed bottom-5 right-5 z-40 w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#2563EB] to-[#7C3AED] text-white shadow-xl flex items-center justify-center hover:scale-105 transition-transform"
+      >
+        <Bot className="w-6 h-6" />
+      </button>
+
+      {/* Context-Aware Gemini AI Digital Twin Guide */}
+      <AIAssistantDrawer
+        isOpen={aiAssistantOpen}
+        onClose={() => setAiAssistantOpen(false)}
+        activeEnvironment={activeTab === 'digital_twin_lab' ? activeTwinEnv : null}
+      />
 
       {/* Global Modals */}
       {showConfirmModal && pendingStoryboard && (
@@ -140,30 +184,26 @@ const AppContent: React.FC = () => {
           isOpen={errorModalOpen}
           onClose={() => setErrorModalOpen(false)}
           errorMessage={errorMessage}
-          onRetry={() => {
-            // retry action
-          }}
+          onRetry={() => {}}
         />
       )}
 
       {/* Clean Educational Footer */}
-      <footer className="w-full bg-white border-t border-gray-200/60 py-6 mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-conceptText-muted">
+      <footer className="w-full bg-white/70 backdrop-blur-md border-t border-white/80 py-5 mt-12">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center space-x-2">
-            <div className="w-6 h-6 rounded-lg bg-conceptPrimary text-white flex items-center justify-center font-bold text-xs">
+            <div className="w-6 h-6 rounded-lg bg-gradient-to-tr from-[#2563EB] to-[#6366F1] text-white flex items-center justify-center font-bold text-xs">
               <Box className="w-3.5 h-3.5" />
             </div>
-            <span className="font-bold text-conceptText">ConceptAI</span>
+            <span className="font-bold text-slate-800">ConceptAI</span>
             <span>—</span>
-            <span>Understand. Visualize. Master.</span>
+            <span>Digital Twin Universe • Explore. Simulate. Understand.</span>
           </div>
 
           <div className="flex items-center space-x-4 text-[11px]">
-            <span>Press <kbd className="px-1.5 py-0.5 rounded bg-gray-100 font-mono text-gray-700">ESC</kbd> to dismiss any dialog</span>
+            <span>12 Real-World 3D Digital Twins</span>
             <span>•</span>
-            <span>Cartoon, Minimal, Chalkboard & Realistic 3D</span>
-            <span>•</span>
-            <span className="text-conceptPrimary font-medium">Educational Studio</span>
+            <span>Powered by Google Gemini AI</span>
           </div>
         </div>
       </footer>
