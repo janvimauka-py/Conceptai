@@ -1,6 +1,6 @@
 import React, { useState, useRef, useMemo } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Text, Float } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
+import { Text, Float } from '@react-three/drei';
 import * as THREE from 'three';
 import {
   CheckCircle2,
@@ -11,12 +11,29 @@ import {
   Atom,
   Rocket,
   ShieldAlert,
+  ShieldCheck,
+  Hourglass,
 } from 'lucide-react';
 import {
   ArenaCategoryId,
   ArenaDifficulty,
   LOGIC_ARENA_17_GAMES,
 } from '../../services/logicArena/logicArenaCatalog';
+import {
+  generateDisasterScenario,
+  generateQuantumScenario,
+  generateCyberScenario,
+  generateTimeTravelerScenario,
+  generateSpaceRescueScenario,
+  DisasterMissionScenario,
+  QuantumLabScenario,
+  CyberHeistScenario,
+  TimeTravelerScenario,
+  SpaceRescueScenario,
+} from '../../services/logicArena/scenarioGeneratorPart2';
+import { HumanCharacterSystem } from '../digitalTwin/engine/HumanCharacterSystem';
+import { HumanCharacterSpec } from '../../types/digitalTwin';
+import { Arena3DViewport } from './Arena3DViewport';
 import { AILogicCoachPanel } from './AILogicCoachPanel';
 
 export type Group3NewGameId =
@@ -32,291 +49,372 @@ interface Props {
   onAttemptComplete?: (correct: boolean, meta?: { hintsUsed?: number; seconds?: number }) => void;
 }
 
-interface NewArenaQuestion {
-  id: string;
-  title: string;
-  prompt: string;
-  options: string[];
-  correctAnswer: string;
-  explanation: string;
-  hints: string[];
-}
+// ============================================================================
+// 13. DISASTER MISSION 3D CITY + HELICOPTER + FLOODWATER + HUMAN RESPONDERS
+// ============================================================================
+const DisasterMissionWorld: React.FC<{
+  scenario: DisasterMissionScenario;
+  evacActive: boolean;
+}> = ({ scenario, evacActive }) => {
+  const rotorRef = useRef<THREE.Mesh>(null);
+  const chopperRef = useRef<THREE.Group>(null);
 
-const NEW_GAMES_POOLS: Record<Group3NewGameId, Record<ArenaDifficulty, NewArenaQuestion[]>> = {
-  disaster_mission: {
-    advanced: [
-      {
-        id: 'dis_adv_1',
-        title: 'Flooded Sector Bridge Capacity Routing',
-        prompt: 'Rescue choppers & boats evacuate 240 stranded citizens from Zone Red. North Dam Route moves 40 citizens/hr; East Elevated Viaduct moves 80 citizens/hr. Working together, how many hours to evacuate all 240 citizens?',
-        options: ['2.0 hours', '3.0 hours', '2.5 hours', '4.0 hours'],
-        correctAnswer: '2.0 hours',
-        explanation: 'Combined parallel flow rate = 40 + 80 = 120 citizens/hr. Time = 240 / 120 = 2.0 hours.',
-        hints: ['Add both parallel evacuation throughputs together first.'],
-      },
-    ],
-    expert: [
-      {
-        id: 'dis_exp_1',
-        title: 'Max-Flow Bottleneck Bridge Network',
-        prompt: 'Depot S sends supply trucks to Base T via A (capacity 50→30) OR via B (capacity 40→60). What is the maximum total trucks/hr reaching Base T simultaneously?',
-        options: ['70 trucks/hr (30 + 40)', '90 trucks/hr', '110 trucks/hr', '50 trucks/hr'],
-        correctAnswer: '70 trucks/hr (30 + 40)',
-        explanation: 'By Max-Flow Min-Cut: Upper path bottleneck = min(50,30) = 30; Lower path bottleneck = min(40,60) = 40. Total max flow = 70 trucks/hr.',
-        hints: ['Each serial path is capped by its narrowest bridge segment.'],
-      },
-    ],
-    master: [
-      {
-        id: 'dis_mas_1',
-        title: 'Drone Relay & Helicopter Refuel Cycle',
-        prompt: 'Medical chopper range is 180 km on full fuel. Island Clinic is 150 km offshore over rising storm water with NO fuel depot on the island. Wait: can a single helicopter land and return directly, OR does it require a mid-sea fuel barge placed at what minimum distance from shore?',
-        options: ['Min barge at 60 km (Round-trip 300 km − 180 = 120 shortfall)', 'Direct 150 km round trip without refueling', 'Barge at 150 km', 'Barge at 20 km'],
-        correctAnswer: 'Min barge at 60 km (Round-trip 300 km − 180 = 120 shortfall)',
-        explanation: 'Total distance = 300 km. Helicopter reaches Island (150 km) with 30 km fuel left; if a barge sits at 60 km from shore, Island → Barge is 90 km (Wait: 150 - 60 = 90 km, and 180 km range reaches Island AND flies back to 60 km! Wait: 150 + 90 = 240 > 180! Better: refuel outbound at 60 km -> full 180 reaches island (150-60=90) and returns to 60 km (90+90=180) and refuels back 60 km!).',
-        hints: ['If helicopter tops up to 180 km range at distance d from shore, the Island round trip from d (2*(150-d)) must be ≤ 180 km!'],
-      },
-    ],
-  },
-  quantum_lab: {
-    advanced: [
-      {
-        id: 'qnt_adv_1',
-        title: 'Pauli-X & Hadamard Bloch Gate',
-        prompt: 'Interactive Qubit starts in state |0⟩ (North Pole on the 3D Bloch sphere). Applying X (bit-flip) followed by H (Hadamard) transforms |0⟩ into which superposition state?',
-        options: ['|−⟩ = (|0⟩ − |1⟩)/√2', '|+⟩ = (|0⟩ + |1⟩)/√2', '|0⟩', '|1⟩'],
-        correctAnswer: '|−⟩ = (|0⟩ − |1⟩)/√2',
-        explanation: 'First X|0⟩ = |1⟩ (South Pole). Then H|1⟩ = |−⟩ = (|0⟩ − |1⟩)/√2 along the −X axis.',
-        hints: ['Compute X|0⟩ = |1⟩ first, then apply Hadamard H to |1⟩.'],
-      },
-    ],
-    expert: [
-      {
-        id: 'qnt_exp_1',
-        title: 'Hadamard Interference Identity (H·Z·H)',
-        prompt: 'What single-qubit quantum gate is mathematically equivalent to the gate sequence H → Z → H?',
-        options: ['Pauli-X (Bit-Flip)', 'Identity (I)', 'Pauli-Z', 'SWAP'],
-        correctAnswer: 'Pauli-X (Bit-Flip)',
-        explanation: 'Hadamard conjugates Z into X: H·Z·H = X. Thus |0⟩ flips cleanly to |1⟩!',
-        hints: ['Recall H|0⟩ = |+⟩, Z|+⟩ = |−⟩, and H|−⟩ = |1⟩.'],
-      },
-    ],
-    master: [
-      {
-        id: 'qnt_mas_1',
-        title: 'Bell State Entanglement Measurement',
-        prompt: 'Circuit: Apply H to Qubit A (initially |0⟩), then CNOT(control=A, target=B initially |0⟩). Measuring Qubit A yields |1⟩. Instantly, what MUST Qubit B measure?',
-        options: ['|1⟩ with 100% probability', '|0⟩ with 100% probability', '50% |0⟩ / 50% |1⟩', '|+⟩ state'],
-        correctAnswer: '|1⟩ with 100% probability',
-        explanation: 'This creates Bell state Φ+ = (|00⟩ + |11⟩)/√2. Collapsing A to |1⟩ instantaneously projects B to |1⟩ with certainty.',
-        hints: ['Check the 2-qubit basis terms of (|00⟩ + |11⟩)/√2.'],
-      },
-    ],
-  },
-  cyber_heist: {
-    advanced: [
-      {
-        id: 'cyb_adv_1',
-        title: 'Firewall Longest-Prefix Packet Filter',
-        prompt: 'Firewall evaluates top-to-bottom: [1] ALLOW TCP 443, [2] DENY TCP ANY, [3] ALLOW UDP 443. An incoming packet carries TCP Port 443. What happens?',
-        options: ['ALLOWED by Rule #1', 'DENIED by Rule #2', 'Dropped silently', 'Allowed by Rule #3'],
-        correctAnswer: 'ALLOWED by Rule #1',
-        explanation: 'Firewalls stop at the first matching rule top-to-bottom: TCP:443 matches Rule #1 cleanly.',
-        hints: ['Packet filters match strictly from Rule #1 downward and exit on first hit.'],
-      },
-    ],
-    expert: [
-      {
-        id: 'cyb_exp_1',
-        title: 'RSA Modular Key Decryption',
-        prompt: 'A vault uses small RSA parameters: public exponent e = 3, private exponent d = 7, modulus n = 33. Decrypt ciphertext C = 2 via M = C^d mod n (2^7 mod 33).',
-        options: ['29', '11', '19', '31'],
-        correctAnswer: '29',
-        explanation: '2^7 = 128. Divide 128 by 33: 33 × 3 = 99; 128 − 99 = 29!',
-        hints: ['Compute 2^7 = 128 first, then subtract multiples of 33.'],
-      },
-    ],
-    master: [
-      {
-        id: 'cyb_mas_1',
-        title: 'Diffie-Hellman Shared Session Secret',
-        prompt: 'Public base g = 5, prime p = 23. Alice picks a = 6 (sends 5^6 mod 23 = 8); Bob picks b = 15 (sends 5^15 mod 23 = 19). Compute shared secret s = 8^15 mod 23 (= 19^6 mod 23). Wait easier: test s = 8^2 mod 23? Let us keep exact arithmetic: 8^2 = 64 ≡ 18 (mod 23). What is 8^3 mod 23?',
-        options: ['6 (since 18 × 8 = 144 = 6×23 + 6)', '14', '21', '12'],
-        correctAnswer: '6 (since 18 × 8 = 144 = 6×23 + 6)',
-        explanation: '8^2 = 64 = 2×23 + 18 ≡ 18 (mod 23). Multiply by 8: 18 × 8 = 144 = 6×23 + 6 ≡ 6 (mod 23).',
-        hints: ['Step-by-step modular multiplication keeps numbers small: compute 8² mod 23 first, then multiply by 8.'],
-      },
-    ],
-  },
-  time_traveler: {
-    advanced: [
-      {
-        id: 'tim_adv_1',
-        title: 'Causal Portal Topological Ordering',
-        prompt: 'Temporal repairs require strict dependency order: Portal C opens before A; Portal D opens after A; Portal B opens before C. Which causal sequence prevents a paradox?',
-        options: ['B → C → A → D', 'C → B → A → D', 'A → C → B → D', 'B → A → D → C'],
-        correctAnswer: 'B → C → A → D',
-        explanation: 'Topological constraints: B precedes C, C precedes A, and A precedes D → unique linear history B → C → A → D.',
-        hints: ['Place B→C→A first, then append D at the end.'],
-      },
-    ],
-    expert: [
-      {
-        id: 'tim_exp_1',
-        title: 'Detecting a Causal Loop Paradox',
-        prompt: 'Three timeline events say: Event X causes Y; Event Y causes Z. Adding which single back-edge turns this causal chain into a closed grandfather-paradox cycle?',
-        options: ['Z causes X', 'W causes X', 'Y causes W', 'Z causes W'],
-        correctAnswer: 'Z causes X',
-        explanation: 'Adding Z → X closes X → Y → Z → X, destroying Directed Acyclic Graph (DAG) consistency.',
-        hints: ['A temporal paradox loop forms when an effect triggers one of its own ancestors.'],
-      },
-    ],
-    master: [
-      {
-        id: 'tim_mas_1',
-        title: 'Dual-Branch Clock Drift Re-Sync',
-        prompt: 'Portal Alpha loses 10 min per jump; Portal Beta gains 5 min per jump. Both sync at 12:00. After how many jumps do their displayed 12-hour analog faces align identically again?',
-        options: ['48 jumps (15 min relative drift × 48 = 720 min = 12 hrs)', '24 jumps', '12 jumps', '36 jumps'],
-        correctAnswer: '48 jumps (15 min relative drift × 48 = 720 min = 12 hrs)',
-        explanation: 'Relative separation grows by 10 + 5 = 15 minutes per jump. A 12-hour dial repeats every 720 minutes → 720 / 15 = 48 jumps.',
-        hints: ['Find the relative drift per jump (10 + 5 = 15 min) and divide into 12 hours (720 min).'],
-      },
-    ],
-  },
-  space_rescue: {
-    advanced: [
-      {
-        id: 'spc_adv_1',
-        title: 'Orbital Shuttle Oxygen Reserve Math',
-        prompt: 'Stranded lunar pod holds 3 astronauts. Each uses 0.8 kg O₂/hour. Main tank has 28.8 kg O₂ left. How many hours can the crew wait for the rescue craft?',
-        options: ['12.0 hours', '10.0 hours', '15.0 hours', '9.5 hours'],
-        correctAnswer: '12.0 hours',
-        explanation: 'Total burn rate = 3 × 0.8 = 2.4 kg/hr. Survival time = 28.8 / 2.4 = 12.0 hours.',
-        hints: ['Multiply per-astronaut burn rate by 3 astronauts before dividing into 28.8 kg.'],
-      },
-    ],
-    expert: [
-      {
-        id: 'spc_exp_1',
-        title: 'Delta-V Staging & Mass Ratio',
-        prompt: 'Rescue probe needs Δv = 1.8 km/s to reach lunar orbit. Primary burn provides 1.1 km/s and reserve thruster provides 0.9 km/s. After capture, how much Δv safety margin remains?',
-        options: ['0.2 km/s (200 m/s)', '0.4 km/s', '0.1 km/s', '0.7 km/s'],
-        correctAnswer: '0.2 km/s (200 m/s)',
-        explanation: 'Total impulse = 1.1 + 0.9 = 2.0 km/s. Margin = 2.0 − 1.8 = 0.2 km/s (200 m/s).',
-        hints: ['Sum available burns and subtract the required orbital capture Δv.'],
-      },
-    ],
-    master: [
-      {
-        id: 'spc_mas_1',
-        title: 'Hohmann Transfer Elliptical Half-Period',
-        prompt: 'By Kepler’s 3rd Law (T² ∝ a³), a circular parking orbit at radius a₁ = 1 unit has period 90 min. A Hohmann transfer ellipse to a rescue station has semi-major axis a_t = 4 units. How long is the ONE-WAY transfer flight (half of transfer orbit period)?',
-        options: ['360 minutes (6.0 hrs)', '720 minutes', '180 minutes', '270 minutes'],
-        correctAnswer: '360 minutes (6.0 hrs)',
-        explanation: 'Full transfer period T_t = 90 × 4^(3/2) = 90 × 8 = 720 min. One-way Hohmann coast is half the ellipse = 720 / 2 = 360 min.',
-        hints: ['Compute a_t^(3/2) = 4^(1.5) = 8 to get full orbit period, then divide by 2 for one-way transfer!'],
-      },
-    ],
-  },
-};
-
-const Group3NewGame3D: React.FC<{
-  gameId: Group3NewGameId;
-  qubitState: '0' | '1' | 'plus' | 'minus';
-  showSolutionAnim: boolean;
-}> = ({ gameId, qubitState, showSolutionAnim }) => {
-  const rotorRef = useRef<THREE.Group>(null);
-  const vectorRef = useRef<THREE.Group>(null);
-
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime;
     if (rotorRef.current) {
-      rotorRef.current.rotation.y = t * (showSolutionAnim ? 1.2 : 0.45);
+      rotorRef.current.rotation.y += delta * 18;
     }
-    if (vectorRef.current && gameId === 'quantum_lab') {
-      const targetRotX = qubitState === '0' ? 0 : qubitState === '1' ? Math.PI : Math.PI / 2;
-      const targetRotZ = qubitState === 'minus' ? Math.PI / 2 : qubitState === 'plus' ? -Math.PI / 2 : 0;
-      vectorRef.current.rotation.x = THREE.MathUtils.lerp(vectorRef.current.rotation.x, targetRotX, 0.1);
-      vectorRef.current.rotation.z = THREE.MathUtils.lerp(vectorRef.current.rotation.z, targetRotZ, 0.1);
+    if (chopperRef.current) {
+      chopperRef.current.position.y = 2.6 + Math.sin(t * 2) * 0.22;
+      chopperRef.current.position.x = evacActive ? Math.sin(t * 0.8) * 1.6 : -1.5;
     }
   });
 
-  if (gameId === 'quantum_lab') {
+  const crewSpecs: HumanCharacterSpec[] = useMemo(
+    () => [
+      {
+        id: 'dis_resp',
+        label: 'Emergency Coordinator',
+        role: 'Disaster Response Lead',
+        roleType: 'responder',
+        locationLabel: 'Command Post',
+        floorIndex: 0,
+        position: [-2.6, 0, 1.5],
+        facingYaw: 0.6,
+        status: evacActive ? 'improved' : 'critical',
+        statusLabel: evacActive ? 'Routes Cleared' : 'Coordinating Evac',
+        situation: scenario.prompt,
+        affectedSystems: [scenario.environmentName],
+        supportAvailable: 'Helicopter & Relief Convoy',
+        animationMode: evacActive ? 'assist' : 'work',
+      },
+      {
+        id: 'dis_res',
+        label: 'Stranded Citizen',
+        role: 'District Resident',
+        roleType: 'resident',
+        locationLabel: 'Elevated Refuge',
+        floorIndex: 0,
+        position: [2.2, 0.35, -0.5],
+        facingYaw: -0.9,
+        status: evacActive ? 'improved' : 'attention',
+        statusLabel: evacActive ? 'Boarding Rescue' : 'Awaiting Transport',
+        situation: 'Waiting at shelter platform.',
+        affectedSystems: ['Shelter Access'],
+        supportAvailable: 'Rescue Chopper',
+        animationMode: 'idle',
+      },
+    ],
+    [scenario.environmentName, scenario.prompt, evacActive]
+  );
+
+  const waterColor = scenario.disasterType === 'flood' || scenario.disasterType === 'cyclone' ? '#0284C7' : '#334155';
+
+  return (
+    <group position={[0, -0.7, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[22, 16]} />
+        <meshStandardMaterial color={waterColor} transparent opacity={0.88} roughness={0.25} />
+      </mesh>
+      {/* Elevated Roadway / Damaged Bridge Span */}
+      <mesh position={[0, 0.2, 0]} receiveShadow>
+        <boxGeometry args={[9.5, 0.35, 2.6]} />
+        <meshStandardMaterial color="#475569" roughness={0.7} />
+      </mesh>
+      {/* Shelter Tower */}
+      <mesh position={[2.6, 1.1, -1.6]} castShadow>
+        <boxGeometry args={[2.2, 2.2, 2.0]} />
+        <meshStandardMaterial color="#CBD5E1" />
+      </mesh>
+      {/* Emergency Vehicle */}
+      <group position={[-1.2, 0.65, 0.2]}>
+        <mesh castShadow>
+          <boxGeometry args={[1.6, 0.75, 0.85]} />
+          <meshStandardMaterial color="#FFFFFF" />
+        </mesh>
+        <mesh position={[0, 0.45, 0]}>
+          <boxGeometry args={[0.35, 0.14, 0.35]} />
+          <meshStandardMaterial color="#EF4444" emissive="#EF4444" emissiveIntensity={0.8} />
+        </mesh>
+      </group>
+      {/* Rescue Helicopter */}
+      <group ref={chopperRef} position={[-1.5, 2.6, -0.8]}>
+        <mesh castShadow>
+          <boxGeometry args={[1.6, 0.65, 0.75]} />
+          <meshStandardMaterial color="#F59E0B" />
+        </mesh>
+        <mesh position={[-1.2, 0.08, 0]}>
+          <boxGeometry args={[1.0, 0.16, 0.16]} />
+          <meshStandardMaterial color="#FBBF24" />
+        </mesh>
+        <mesh ref={rotorRef} position={[0, 0.46, 0]}>
+          <boxGeometry args={[3.2, 0.05, 0.22]} />
+          <meshStandardMaterial color="#E2E8F0" />
+        </mesh>
+      </group>
+
+      <HumanCharacterSystem characters={crewSpecs} selectedCharacterId={null} onSelectCharacter={() => {}} />
+    </group>
+  );
+};
+
+// ============================================================================
+// 14. QUANTUM LAB 3D BLOCH SPHERE + ENTANGLEMENT PARTNER + PHYSICIST
+// ============================================================================
+const QuantumLabWorld: React.FC<{
+  qubitState: '0' | '1' | 'plus' | 'minus';
+  zPhase: number;
+  highlight: boolean;
+}> = ({ qubitState, zPhase, highlight }) => {
+  const vecRef = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (vecRef.current) {
+      const targetX = qubitState === '0' ? 0 : qubitState === '1' ? Math.PI : Math.PI / 2;
+      const targetZ = qubitState === 'minus' ? Math.PI / 2 : qubitState === 'plus' ? -Math.PI / 2 : 0;
+      vecRef.current.rotation.x = THREE.MathUtils.lerp(vecRef.current.rotation.x, targetX, 0.12);
+      vecRef.current.rotation.z = THREE.MathUtils.lerp(vecRef.current.rotation.z, targetZ, 0.12);
+      vecRef.current.rotation.y = THREE.MathUtils.lerp(vecRef.current.rotation.y, zPhase * Math.PI, 0.12);
+    }
+  });
+
+  const scientistSpecs: HumanCharacterSpec[] = useMemo(
+    () => [
+      {
+        id: 'qnt_phys',
+        label: 'Dr. Kavita (Quantum Physicist)',
+        role: 'Cryo Optics Lead',
+        roleType: 'doctor',
+        locationLabel: 'Cryo Console',
+        floorIndex: 0,
+        position: [-3.4, -0.65, 1.4],
+        facingYaw: 0.75,
+        status: highlight ? 'improved' : 'normal',
+        statusLabel: 'Calibrating Microwave Pulses',
+        situation: 'Applying Pauli-X, Hadamard H & Phase Z gates.',
+        affectedSystems: ['Bloch Qubit #1'],
+        supportAvailable: 'Gate Fidelity 99.8%',
+        animationMode: 'work',
+      },
+    ],
+    [highlight]
+  );
+
+  return (
+    <group position={[0, 0, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.7, 0]}>
+        <planeGeometry args={[18, 14]} />
+        <meshStandardMaterial color="#070C1A" />
+      </mesh>
+      <mesh>
+        <sphereGeometry args={[1.65, 28, 28]} />
+        <meshStandardMaterial color={highlight ? '#10B981' : '#38BDF8'} wireframe transparent opacity={0.35} />
+      </mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[1.65, 0.025, 12, 64]} />
+        <meshBasicMaterial color="#A855F7" />
+      </mesh>
+      <group ref={vecRef}>
+        <mesh position={[0, 0.8, 0]}>
+          <cylinderGeometry args={[0.06, 0.06, 1.5, 12]} />
+          <meshStandardMaterial color="#C084FC" emissive="#9333EA" emissiveIntensity={0.7} />
+        </mesh>
+        <mesh position={[0, 1.62, 0]}>
+          <coneGeometry args={[0.18, 0.36, 16]} />
+          <meshStandardMaterial color="#F472B6" emissive="#EC4899" emissiveIntensity={0.85} />
+        </mesh>
+      </group>
+      <Text position={[0, 2.05, 0]} fontSize={0.24} color="#E0F2FE" anchorX="center">|0⟩</Text>
+      <Text position={[0, -2.05, 0]} fontSize={0.24} color="#FBCFE8" anchorX="center">|1⟩</Text>
+      <Text position={[2.1, 0, 0]} fontSize={0.22} color="#C4B5FD" anchorX="center">|+⟩</Text>
+      <Text position={[-2.1, 0, 0]} fontSize={0.22} color="#FDA4AF" anchorX="center">|−⟩</Text>
+
+      <HumanCharacterSystem characters={scientistSpecs} selectedCharacterId={null} onSelectCharacter={() => {}} />
+    </group>
+  );
+};
+
+// ============================================================================
+// 15, 16, 17 3D WORLDS (Cyber Heist SOC, Time Traveler Portals, Space Rescue)
+// ============================================================================
+const CyberTimeSpaceWorld: React.FC<{
+  gameId: 'cyber_heist' | 'time_traveler' | 'space_rescue';
+  cyberScenario?: CyberHeistScenario;
+  portBlocked: boolean;
+  onTogglePort: () => void;
+  timeScenario?: TimeTravelerScenario;
+  spaceScenario?: SpaceRescueScenario;
+  burnOffset: number;
+  highlight: boolean;
+}> = ({
+  gameId,
+  cyberScenario,
+  portBlocked,
+  onTogglePort,
+  timeScenario,
+  spaceScenario,
+  burnOffset,
+  highlight,
+}) => {
+  const animRef = useRef<THREE.Group>(null);
+  const packetRef = useRef<THREE.Mesh>(null);
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (animRef.current) {
+      animRef.current.rotation.y = t * 0.35;
+    }
+    if (packetRef.current) {
+      packetRef.current.position.x = ((t * 2.2) % 6) - 3;
+    }
+  });
+
+  const actorSpecs: HumanCharacterSpec[] = useMemo(
+    () => [
+      {
+        id: `actor_${gameId}`,
+        label:
+          gameId === 'cyber_heist'
+            ? 'SOC Security Analyst'
+            : gameId === 'time_traveler'
+            ? 'Chrono Archivist'
+            : 'EVA Rescue Astronaut',
+        role:
+          gameId === 'cyber_heist'
+            ? 'Cyber Defense Lead'
+            : gameId === 'time_traveler'
+            ? 'Timeline Engineer'
+            : 'Orbital Commander',
+        roleType:
+          gameId === 'cyber_heist'
+            ? 'technician'
+            : gameId === 'time_traveler'
+            ? 'teacher'
+            : 'astronaut',
+        locationLabel: 'Primary Station',
+        floorIndex: 0,
+        position: [-3.4, -0.6, 1.5],
+        facingYaw: 0.7,
+        status: highlight ? 'improved' : 'normal',
+        statusLabel: highlight ? 'Mission Safe' : 'Active Operations',
+        situation: 'Executing 3D operations.',
+        affectedSystems: [gameId],
+        supportAvailable: 'Telemetry Online',
+        animationMode: 'work',
+      },
+    ],
+    [gameId, highlight]
+  );
+
+  if (gameId === 'cyber_heist' && cyberScenario) {
     return (
       <group position={[0, 0, 0]}>
-        <mesh>
-          <sphereGeometry args={[1.65, 24, 24]} />
-          <meshStandardMaterial color="#38BDF8" wireframe transparent opacity={0.35} />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.65, 0]}>
+          <planeGeometry args={[20, 14]} />
+          <meshStandardMaterial color="#07111A" />
         </mesh>
-        <group ref={vectorRef}>
-          <mesh position={[0, 0.8, 0]}>
-            <cylinderGeometry args={[0.06, 0.06, 1.5, 12]} />
-            <meshStandardMaterial color="#A855F7" emissive="#9333EA" emissiveIntensity={0.6} />
+        {/* Server Racks */}
+        {[-2.4, 2.4].map((x, i) => (
+          <mesh key={i} position={[x, 0.55, -1.2]} castShadow>
+            <boxGeometry args={[1.2, 2.2, 1.0]} />
+            <meshStandardMaterial color="#1E293B" metalness={0.5} />
           </mesh>
-          <mesh position={[0, 1.6, 0]}>
-            <coneGeometry args={[0.16, 0.35, 14]} />
-            <meshStandardMaterial color="#F472B6" emissive="#EC4899" emissiveIntensity={0.7} />
+        ))}
+        {/* Interactive Clickable Firewall Node in 3D */}
+        <group
+          position={[0, 0.7, -0.6]}
+          onClick={(e) => {
+            e.stopPropagation();
+            onTogglePort();
+          }}
+        >
+          <mesh castShadow>
+            <boxGeometry args={[1.6, 1.8, 0.35]} />
+            <meshStandardMaterial
+              color={portBlocked ? '#10B981' : '#EF4444'}
+              emissive={portBlocked ? '#059669' : '#B91C1C'}
+              emissiveIntensity={0.55}
+            />
           </mesh>
+          <Text position={[0, 1.25, 0]} fontSize={0.22} color="#FFFFFF" anchorX="center">
+            {portBlocked ? `PORT ${cyberScenario.roguePort} BLOCKED` : `CLICK FIREWALL: DENY ${cyberScenario.roguePort}`}
+          </Text>
         </group>
-        <Text position={[0, 2.05, 0]} fontSize={0.22} color="#E0F2FE" anchorX="center">
-          |0⟩ NORTH
-        </Text>
-        <Text position={[0, -2.05, 0]} fontSize={0.22} color="#FBCFE8" anchorX="center">
-          |1⟩ SOUTH
-        </Text>
+        {/* Animated Data Packet */}
+        <mesh ref={packetRef} position={[0, 0.6, 0.6]}>
+          <sphereGeometry args={[0.22, 12, 12]} />
+          <meshStandardMaterial color={portBlocked ? '#10B981' : '#F43F5E'} emissive={portBlocked ? '#10B981' : '#E11D48'} emissiveIntensity={0.8} />
+        </mesh>
+        <HumanCharacterSystem characters={actorSpecs} selectedCharacterId={null} onSelectCharacter={() => {}} />
       </group>
     );
   }
 
-  return (
-    <group ref={rotorRef} position={[0, -0.1, 0]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.2, 0]}>
-        <planeGeometry args={[12, 8]} />
-        <meshStandardMaterial color="#090D16" />
-      </mesh>
-      {gameId === 'space_rescue' ? (
-        <>
-          <mesh>
-            <sphereGeometry args={[0.85, 24, 24]} />
-            <meshStandardMaterial color="#3B82F6" emissive="#1D4ED8" emissiveIntensity={0.4} />
-          </mesh>
-          <mesh rotation={[Math.PI / 2.4, 0, 0]}>
-            <torusGeometry args={[2.1, 0.05, 12, 48]} />
-            <meshStandardMaterial color={showSolutionAnim ? '#10B981' : '#38BDF8'} emissive="#10B981" emissiveIntensity={0.4} />
-          </mesh>
-          <mesh position={[2.1, 0, 0]}>
-            <coneGeometry args={[0.25, 0.7, 12]} />
-            <meshStandardMaterial color="#FBBF24" />
-          </mesh>
-        </>
-      ) : (
-        [-1.8, 0, 1.8].map((x, i) => (
-          <Float key={i} speed={2} floatIntensity={0.18}>
-            <mesh position={[x, 0, 0]}>
-              {gameId === 'time_traveler' ? (
-                <torusGeometry args={[0.62, 0.16, 16, 32]} />
-              ) : gameId === 'cyber_heist' ? (
-                <octahedronGeometry args={[0.68]} />
-              ) : (
-                <boxGeometry args={[1.0, 0.85, 1.0]} />
-              )}
+  if (gameId === 'time_traveler' && timeScenario) {
+    return (
+      <group position={[0, 0, 0]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.65, 0]}>
+          <planeGeometry args={[20, 14]} />
+          <meshStandardMaterial color="#130924" />
+        </mesh>
+        {timeScenario.eventsOrder.map((ev, i) => (
+          <group key={ev} position={[-2.7 + i * 1.8, 0.6, -0.5]}>
+            <mesh>
+              <torusGeometry args={[0.62, 0.14, 14, 32]} />
               <meshStandardMaterial
-                color={
-                  showSolutionAnim
-                    ? '#10B981'
-                    : gameId === 'disaster_mission'
-                    ? '#EF4444'
-                    : gameId === 'cyber_heist'
-                    ? '#10B981'
-                    : '#A855F7'
-                }
-                emissive={showSolutionAnim ? '#10B981' : '#1E293B'}
-                emissiveIntensity={0.45}
+                color={highlight ? '#10B981' : '#A855F7'}
+                emissive={highlight ? '#10B981' : '#7E22CE'}
+                emissiveIntensity={0.65}
               />
             </mesh>
-          </Float>
-        ))
-      )}
+            <Text position={[0, 1.0, 0]} fontSize={0.18} color="#F3E8FF" anchorX="center" maxWidth={1.6}>
+              {i + 1}. {ev}
+            </Text>
+          </group>
+        ))}
+        <HumanCharacterSystem characters={actorSpecs} selectedCharacterId={null} onSelectCharacter={() => {}} />
+      </group>
+    );
+  }
+
+  // SPACE RESCUE 3D ORBIT + STATION + RESCUE CAPSULE
+  return (
+    <group position={[0, 0, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.65, 0]}>
+        <planeGeometry args={[22, 16]} />
+        <meshStandardMaterial color="#020617" />
+      </mesh>
+      <group ref={animRef}>
+        <mesh position={[0, 0.6, -1.2]}>
+          <sphereGeometry args={[1.05, 28, 28]} />
+          <meshStandardMaterial color="#2563EB" roughness={0.4} />
+        </mesh>
+        <mesh position={[0, 0.6, -1.2]} rotation={[Math.PI / 2.2, 0, 0]}>
+          <torusGeometry args={[2.3, 0.04, 12, 64]} />
+          <meshBasicMaterial color={highlight ? '#10B981' : '#38BDF8'} />
+        </mesh>
+      </group>
+      {/* Target Space Station */}
+      <group position={[2.2, 0.9, -1.0]}>
+        <mesh>
+          <cylinderGeometry args={[0.35, 0.35, 1.5, 16]} />
+          <meshStandardMaterial color="#E2E8F0" metalness={0.5} />
+        </mesh>
+        <mesh position={[0, 0, 0]}>
+          <boxGeometry args={[2.2, 0.08, 0.55]} />
+          <meshStandardMaterial color="#1D4ED8" metalness={0.6} />
+        </mesh>
+        <Text position={[0, 1.0, 0]} fontSize={0.2} color="#BAE6FD" anchorX="center">
+          STATION ({spaceScenario?.o2ReserveKg} kg O2)
+        </Text>
+      </group>
+      {/* Rescue Shuttle moving closer with Burn slider */}
+      <group position={[-2.2 + burnOffset * 0.36, 0.9, 0.4]} rotation={[0, 0, -Math.PI / 2]}>
+        <mesh>
+          <coneGeometry args={[0.28, 0.85, 14]} />
+          <meshStandardMaterial color="#F59E0B" emissive="#D97706" emissiveIntensity={0.35} />
+        </mesh>
+      </group>
+      <HumanCharacterSystem characters={actorSpecs} selectedCharacterId={null} onSelectCharacter={() => {}} />
     </group>
   );
 };
@@ -331,57 +429,135 @@ export const FiveNewArenaGames: React.FC<Props> = ({
     [gameId]
   );
 
-  const [qIdx, setQIdx] = useState(0);
+  const [sessionKey, setSessionKey] = useState<{ seed: number; gameId: Group3NewGameId; diff: ArenaDifficulty }>({
+    seed: 309123,
+    gameId,
+    diff: difficulty,
+  });
+
+  const effectiveSeed =
+    sessionKey.gameId === gameId && sessionKey.diff === difficulty
+      ? sessionKey.seed
+      : (sessionKey.seed + gameId.length * 7331 + difficulty.length * 1013) >>> 0;
+
+  const disasterScenario = useMemo(() => generateDisasterScenario(effectiveSeed, difficulty), [effectiveSeed, difficulty]);
+  const quantumScenario = useMemo(() => generateQuantumScenario(effectiveSeed + 23, difficulty), [effectiveSeed, difficulty]);
+  const cyberScenario = useMemo(() => generateCyberScenario(effectiveSeed + 41, difficulty), [effectiveSeed, difficulty]);
+  const timeScenario = useMemo(() => generateTimeTravelerScenario(effectiveSeed + 67), [effectiveSeed]);
+  const spaceScenario = useMemo(() => generateSpaceRescueScenario(effectiveSeed + 89, difficulty), [effectiveSeed, difficulty]);
+
+  const [qubitState, setQubitState] = useState<'0' | '1' | 'plus' | 'minus'>('0');
+  const [zPhase, setZPhase] = useState(0);
+  const [portBlocked, setPortBlocked] = useState(false);
+  const [burnOffset, setBurnOffset] = useState(2);
+
   const [selectedOpt, setSelectedOpt] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
-  const [showSolutionAnim, setShowSolutionAnim] = useState(false);
-  const [qubitState, setQubitState] = useState<'0' | '1' | 'plus' | 'minus'>('0');
+  const [highlight, setHighlight] = useState(false);
   const [hintsUsed, setHintsUsed] = useState(0);
-  const startTimeRef = useRef<number>(Date.now());
-
-  const pool = NEW_GAMES_POOLS[gameId][difficulty];
-  const currentQ = pool[qIdx % pool.length];
-
-  React.useEffect(() => {
-    setQIdx(0);
-    setSelectedOpt('');
-    setSubmitted(false);
-    setIsCorrect(false);
-    setShowSolutionAnim(false);
-    setQubitState('0');
-    startTimeRef.current = Date.now();
-  }, [gameId, difficulty]);
+  const startTimeRef = useRef<number>(0);
 
   const handleNewScene = () => {
-    setQIdx((c) => c + 1);
+    const nextSeed = ((effectiveSeed * 1664525 + 1013904223) >>> 0) % 999999 + 19;
+    setSessionKey({ seed: nextSeed, gameId, diff: difficulty });
+    setQubitState('0');
+    setZPhase(0);
+    setPortBlocked(false);
+    setBurnOffset(2);
     setSelectedOpt('');
     setSubmitted(false);
     setIsCorrect(false);
-    setShowSolutionAnim(false);
-    setQubitState('0');
+    setHighlight(false);
     setHintsUsed(0);
     startTimeRef.current = Date.now();
   };
 
-  const applyQuantumGate = (gate: 'X' | 'H' | 'RESET') => {
-    if (gate === 'RESET') setQubitState('0');
-    else if (gate === 'X') {
+  const applyQuantumGate = (g: 'X' | 'H' | 'Z' | 'RESET') => {
+    if (g === 'RESET') {
+      setQubitState('0');
+      setZPhase(0);
+    } else if (g === 'X') {
       setQubitState((s) => (s === '0' ? '1' : s === '1' ? '0' : s));
-    } else if (gate === 'H') {
+    } else if (g === 'H') {
       setQubitState((s) => (s === '0' ? 'plus' : s === '1' ? 'minus' : s === 'plus' ? '0' : '1'));
+    } else if (g === 'Z') {
+      setZPhase((p) => (p + 1) % 2);
+      setQubitState((s) => (s === 'plus' ? 'minus' : s === 'minus' ? 'plus' : s));
     }
   };
 
+  const activeData = useMemo(() => {
+    if (gameId === 'disaster_mission') {
+      return {
+        env: disasterScenario.environmentName,
+        prompt: disasterScenario.prompt,
+        options: disasterScenario.options,
+        answer: disasterScenario.correctAnswer,
+        expl: disasterScenario.explanation,
+        hints: disasterScenario.hints,
+      };
+    }
+    if (gameId === 'quantum_lab') {
+      return {
+        env: quantumScenario.environmentName,
+        prompt: quantumScenario.gateQuestion,
+        options: quantumScenario.options,
+        answer: quantumScenario.correctAnswer,
+        expl: quantumScenario.explanation,
+        hints: quantumScenario.hints,
+      };
+    }
+    if (gameId === 'cyber_heist') {
+      return {
+        env: cyberScenario.environmentName,
+        prompt: cyberScenario.prompt,
+        options: cyberScenario.options,
+        answer: cyberScenario.correctAnswer,
+        expl: cyberScenario.explanation,
+        hints: cyberScenario.hints,
+      };
+    }
+    if (gameId === 'time_traveler') {
+      return {
+        env: timeScenario.environmentName,
+        prompt: timeScenario.prompt,
+        options: timeScenario.options,
+        answer: timeScenario.correctAnswer,
+        expl: timeScenario.explanation,
+        hints: timeScenario.hints,
+      };
+    }
+    return {
+      env: spaceScenario.environmentName,
+      prompt: spaceScenario.prompt,
+      options: spaceScenario.options,
+      answer: spaceScenario.correctAnswer,
+      expl: spaceScenario.explanation,
+      hints: spaceScenario.hints,
+    };
+  }, [gameId, disasterScenario, quantumScenario, cyberScenario, timeScenario, spaceScenario]);
+
   const handleVerify = () => {
     if (!selectedOpt) return;
-    const ok = selectedOpt === currentQ.correctAnswer;
+    const ok = selectedOpt === activeData.answer;
     setIsCorrect(ok);
     setSubmitted(true);
-    setShowSolutionAnim(true);
-    const seconds = Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000));
-    onAttemptComplete?.(ok, { hintsUsed, seconds });
+    setHighlight(true);
+    const secs = !startTimeRef.current ? 18 : Math.max(2, Math.round((Date.now() - startTimeRef.current) / 1000));
+    onAttemptComplete?.(ok, { hintsUsed, seconds: secs });
   };
+
+  const HeaderIcon =
+    gameId === 'quantum_lab'
+      ? Atom
+      : gameId === 'space_rescue'
+      ? Rocket
+      : gameId === 'cyber_heist'
+      ? ShieldCheck
+      : gameId === 'time_traveler'
+      ? Hourglass
+      : ShieldAlert;
 
   return (
     <div className="bg-white rounded-3xl p-5 md:p-7 border border-slate-200/90 shadow-soft-xl space-y-5 animate-fade-in">
@@ -393,7 +569,7 @@ export const FiveNewArenaGames: React.FC<Props> = ({
               <span>NEW ARENA MISSION</span>
             </span>
             <span className="text-[11px] font-bold text-slate-500 uppercase">
-              {meta.environmentName} • {difficulty}
+              {activeData.env} • Seed #{effectiveSeed % 10000} • {difficulty}
             </span>
           </div>
           <h2 className="text-lg md:text-xl font-extrabold text-slate-900 mt-1">{meta.title}</h2>
@@ -402,78 +578,95 @@ export const FiveNewArenaGames: React.FC<Props> = ({
         <button
           type="button"
           onClick={handleNewScene}
-          className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"
+          className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md"
         >
           <RefreshCw className="w-3.5 h-3.5" />
-          <span>New Scene</span>
+          <span>New Scenario</span>
         </button>
       </div>
 
       {/* Mission Brief */}
       <div className="p-4 rounded-2xl bg-gradient-to-r from-slate-900 to-indigo-950 text-white space-y-1.5 shadow-sm">
         <p className="text-[11px] uppercase font-extrabold text-cyan-300 flex items-center gap-1.5">
-          {gameId === 'quantum_lab' ? <Atom className="w-3.5 h-3.5" /> : gameId === 'space_rescue' ? <Rocket className="w-3.5 h-3.5" /> : <ShieldAlert className="w-3.5 h-3.5" />}
-          <span>{currentQ.title}</span>
+          <HeaderIcon className="w-3.5 h-3.5" />
+          <span>{activeData.env}</span>
         </p>
-        <p className="text-sm font-medium leading-relaxed text-slate-100">{currentQ.prompt}</p>
+        <p className="text-sm font-medium leading-relaxed text-slate-100">{activeData.prompt}</p>
       </div>
 
-      {/* 3D Interactive Scene */}
-      <div className="relative h-64 md:h-72 bg-slate-950 rounded-2xl overflow-hidden border border-slate-800 shadow-inner">
-        <Canvas camera={{ position: [0, 1.8, 5.4], fov: 45 }}>
-          <ambientLight intensity={0.95} />
-          <directionalLight position={[4, 7, 6]} intensity={1.35} />
-          <OrbitControls enableZoom={false} minPolarAngle={Math.PI / 5} maxPolarAngle={Math.PI / 1.8} />
-          <Group3NewGame3D
-            gameId={gameId}
-            qubitState={qubitState}
-            showSolutionAnim={showSolutionAnim}
-          />
-        </Canvas>
-
-        {gameId === 'quantum_lab' && (
-          <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-slate-900/90 backdrop-blur-md p-1.5 rounded-xl border border-slate-700">
-            <span className="text-[11px] font-mono font-bold text-cyan-300 px-2">
-              State: |{qubitState}⟩
-            </span>
-            <button
-              type="button"
-              onClick={() => applyQuantumGate('X')}
-              className="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-[11px] font-bold"
-            >
-              Gate X
-            </button>
-            <button
-              type="button"
-              onClick={() => applyQuantumGate('H')}
-              className="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-bold"
-            >
-              Gate H
-            </button>
-            <button
-              type="button"
-              onClick={() => applyQuantumGate('RESET')}
-              className="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-bold"
-            >
-              |0⟩
-            </button>
-          </div>
+      {/* LARGE INTERACTIVE 3D VIEWPORT */}
+      <Arena3DViewport
+        environmentName={activeData.env}
+        cameraPosition={[0, 2.8, 6.8]}
+        topOverlay={
+          gameId === 'quantum_lab' ? (
+            <div className="flex flex-wrap items-center gap-1.5 bg-slate-900/90 backdrop-blur-md p-1.5 rounded-xl border border-slate-700">
+              <span className="text-[11px] font-mono font-bold text-cyan-300 px-2">State: |{qubitState}⟩</span>
+              <button type="button" onClick={() => applyQuantumGate('X')} className="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-[11px] font-bold">X Gate</button>
+              <button type="button" onClick={() => applyQuantumGate('H')} className="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-bold">H Gate</button>
+              <button type="button" onClick={() => applyQuantumGate('Z')} className="px-2.5 py-1 rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-[11px] font-bold">Z Gate</button>
+              <button type="button" onClick={() => applyQuantumGate('RESET')} className="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-bold">Reset |0⟩</button>
+            </div>
+          ) : (
+            <div className="px-3 py-1.5 rounded-xl bg-slate-900/90 backdrop-blur-md border border-slate-700 text-xs text-white font-bold">
+              {gameId === 'cyber_heist'
+                ? 'Click the 3D Firewall Node directly inside the SOC Server Room to isolate intrusion'
+                : 'Drag 3D viewport to inspect operators, craft & telemetry'}
+            </div>
+          )
+        }
+        bottomRightOverlay={
+          <button
+            type="button"
+            onClick={() => setHighlight(true)}
+            className="px-3 py-1.5 rounded-xl bg-emerald-600/95 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg"
+          >
+            <Play className="w-3.5 h-3.5" />
+            <span>Activate 3D Response</span>
+          </button>
+        }
+      >
+        {gameId === 'disaster_mission' && (
+          <DisasterMissionWorld scenario={disasterScenario} evacActive={highlight} />
         )}
+        {gameId === 'quantum_lab' && (
+          <QuantumLabWorld qubitState={qubitState} zPhase={zPhase} highlight={highlight} />
+        )}
+        {(gameId === 'cyber_heist' || gameId === 'time_traveler' || gameId === 'space_rescue') && (
+          <CyberTimeSpaceWorld
+            gameId={gameId}
+            cyberScenario={cyberScenario}
+            portBlocked={portBlocked}
+            onTogglePort={() => setPortBlocked((b) => !b)}
+            timeScenario={timeScenario}
+            spaceScenario={spaceScenario}
+            burnOffset={burnOffset}
+            highlight={highlight}
+          />
+        )}
+      </Arena3DViewport>
 
-        <button
-          type="button"
-          onClick={() => setShowSolutionAnim(true)}
-          className="absolute bottom-3 right-3 px-3 py-1.5 rounded-xl bg-emerald-600/95 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg"
-        >
-          <Play className="w-3.5 h-3.5" />
-          <span>Animate 3D Solution</span>
-        </button>
-      </div>
+      {gameId === 'space_rescue' && (
+        <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2">
+          <div className="flex justify-between text-xs font-extrabold text-slate-800">
+            <span>Rescue Capsule Orbital Burn Alignment</span>
+            <span className="font-mono text-blue-700">{burnOffset}0% Thrust Vector</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={10}
+            value={burnOffset}
+            onChange={(e) => setBurnOffset(Number(e.target.value))}
+            className="w-full accent-blue-600"
+          />
+        </div>
+      )}
 
-      {/* Options */}
+      {/* Decision Options */}
       <div className="space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {currentQ.options.map((opt) => (
+          {activeData.options.map((opt) => (
             <button
               key={opt}
               type="button"
@@ -482,9 +675,7 @@ export const FiveNewArenaGames: React.FC<Props> = ({
                 setSubmitted(false);
               }}
               className={`p-3.5 rounded-2xl border text-left text-xs font-bold transition-all ${
-                selectedOpt === opt
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                  : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-indigo-50'
+                selectedOpt === opt ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-indigo-50'
               }`}
             >
               {opt}
@@ -510,18 +701,18 @@ export const FiveNewArenaGames: React.FC<Props> = ({
         >
           <div className="flex items-center gap-1.5 font-extrabold">
             {isCorrect ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <AlertCircle className="w-4 h-4 text-rose-600" />}
-            <span>{isCorrect ? 'Mission Accomplished! Progress Updated' : `Optimal Answer: ${currentQ.correctAnswer}`}</span>
+            <span>{isCorrect ? 'Mission Accomplished! Progress Updated' : `Optimal Answer: ${activeData.answer}`}</span>
           </div>
-          <p className="leading-relaxed">{currentQ.explanation}</p>
+          <p className="leading-relaxed">{activeData.expl}</p>
         </div>
       )}
 
       <AILogicCoachPanel
         gameTitle={meta.title}
-        activePrompt={currentQ.prompt}
+        activePrompt={activeData.prompt}
         coachTopic={meta.coachTopic}
         difficulty={difficulty}
-        localHints={currentQ.hints}
+        localHints={activeData.hints}
         onHintUsed={() => setHintsUsed((h) => h + 1)}
       />
     </div>
