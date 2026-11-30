@@ -13,8 +13,10 @@ import {
   getActiveLocalSessionProfile,
   getUserProfileCache,
   loginLocalAccount,
+  pullUserSnapshotFromVault,
   registerLocalAccount,
   saveLocalAccountProfile,
+  setActiveLocalSessionEmail,
 } from '../services/userPersistenceService';
 
 interface AuthContextType {
@@ -152,6 +154,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
+    try {
+      const res = await fetch('/api/user-vault/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.profile) {
+          setActiveLocalSessionEmail(email, json.profile);
+          await pullUserSnapshotFromVault(json.profile.id);
+          setUser(json.profile);
+          return {};
+        }
+      } else if (res.status === 401) {
+        const err = await res.json().catch(() => ({}));
+        return { error: err.error || 'Incorrect password.' };
+      }
+    } catch {
+      // Fall back to local registry if backend unreachable
+    }
+
     const res = loginLocalAccount(email, password);
     if (res.error || !res.profile) {
       return { error: res.error || 'Unable to sign in' };
@@ -213,6 +237,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
+    try {
+      const res = await fetch('/api/user-vault/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, displayName, phone, avatarUrl }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.profile) {
+          setActiveLocalSessionEmail(email, json.profile);
+          setUser(json.profile);
+          return {};
+        }
+      } else if (res.status === 409) {
+        const err = await res.json().catch(() => ({}));
+        return { error: err.error || 'Account already exists. Please Sign In.' };
+      }
+    } catch {
+      // Fall back to local registry if backend unreachable
+    }
+
     const res = registerLocalAccount({ email, password, displayName, phone, avatarUrl });
     if (res.error || !res.profile) {
       return { error: res.error || 'Registration failed' };
@@ -246,6 +291,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       saveLocalGuestProfile(updated);
     } else {
       saveLocalAccountProfile(updated);
+      try {
+        await fetch(`/api/user-vault/profile/${encodeURIComponent(updated.id)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updated),
+        });
+      } catch {
+        // Offline cache already persisted
+      }
       if (isSupabaseConfigured && supabase) {
         try {
           await supabase.from('profiles').upsert({
@@ -289,6 +343,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (err: any) {
         return { error: err?.message || 'Error removing cloud account records' };
       }
+    }
+
+    try {
+      await fetch(`/api/user-vault/account/${encodeURIComponent(targetId)}`, {
+        method: 'DELETE',
+      });
+    } catch {
+      // Ignore if backend unreachable
     }
 
     deleteAllDataForUser(targetId, user.isGuest ? undefined : targetEmail);

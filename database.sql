@@ -133,7 +133,38 @@ ALTER TABLE public.ai_chat_history ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Users can manage their AI chat history"
 ON public.ai_chat_history FOR ALL USING (auth.uid() = user_id);
 
--- 8. Secure Self-Service Account & Data Deletion Function
+-- 8. Completed Quiz History Records
+CREATE TABLE IF NOT EXISTS public.quiz_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES auth.users ON DELETE CASCADE NOT NULL,
+  category TEXT NOT NULL,
+  difficulty TEXT NOT NULL,
+  score INTEGER NOT NULL,
+  total_questions INTEGER NOT NULL,
+  percentage INTEGER NOT NULL,
+  completed_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.quiz_history ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can manage their quiz history"
+ON public.quiz_history FOR ALL USING (auth.uid() = user_id);
+
+-- 9. Logic Arena Achievements & Milestone Badges
+CREATE TABLE IF NOT EXISTS public.user_achievements (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES auth.users ON DELETE CASCADE NOT NULL,
+  achievement_id TEXT NOT NULL,
+  unlocked_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(user_id, achievement_id)
+);
+
+ALTER TABLE public.user_achievements ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can manage their achievements"
+ON public.user_achievements FOR ALL USING (auth.uid() = user_id);
+
+-- 10. Secure Self-Service Account & Data Deletion Function
 CREATE OR REPLACE FUNCTION public.delete_user_account()
 RETURNS VOID
 LANGUAGE plpgsql
@@ -146,6 +177,8 @@ BEGIN
   IF uid IS NULL THEN
     RAISE EXCEPTION 'Not authenticated';
   END IF;
+  DELETE FROM public.user_achievements WHERE user_id = uid;
+  DELETE FROM public.quiz_history WHERE user_id = uid;
   DELETE FROM public.ai_chat_history WHERE user_id = uid;
   DELETE FROM public.twin_simulations WHERE user_id = uid;
   DELETE FROM public.puzzle_attempts WHERE user_id = uid;

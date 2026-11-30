@@ -18,6 +18,9 @@ import {
   getUserGoals,
   getUserQuizHistory,
   getUserTwinSimulations,
+  getUserUnlockedAchievements,
+  pullUserSnapshotFromVault,
+  pushUserSnapshotToVault,
   saveUserAIChatEntry,
   saveUserAttempt,
   saveUserCompletedQuestionId,
@@ -25,8 +28,11 @@ import {
   saveUserGoals,
   saveUserQuizHistory,
   saveUserTwinSimulation,
+  saveUserUnlockedAchievements,
   setUserAIChatHistoryCache,
   setUserAttemptsCache,
+  setUserCompletedQuestionIdsCache,
+  setUserQuizHistoryCache,
   setUserTwinSimulationsCache,
 } from '../services/userPersistenceService';
 
@@ -202,21 +208,78 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
   };
 
-  const refreshStats = async () => {
+  const syncUnlockedAchievements = (
+    uid: string,
+    summary: AnalyticsSummary,
+    simCount: number
+  ) => {
+    const existing = getUserUnlockedAchievements(uid);
+    const unlockedSet = new Set<string>(existing);
+
+    if (summary.totalAttempted >= 1) unlockedSet.add('first_spark');
+    if (summary.currentStreak >= 3) unlockedSet.add('streak_starter');
+    if (summary.quizHistory.length >= 1) unlockedSet.add('quiz_champion');
+    if (summary.totalAttempted >= 5 && summary.accuracyPercentage >= 80) {
+      unlockedSet.add('sharp_accuracy');
+    }
+    if (summary.totalAttempted >= 10) unlockedSet.add('arena_conqueror');
+    if (summary.totalCorrect >= 20) unlockedSet.add('master_thinker');
+    if (simCount >= 1) unlockedSet.add('twin_explorer');
+    if (summary.totalAttempted >= 1 && simCount >= 1 && summary.quizHistory.length >= 1) {
+      unlockedSet.add('consistency_star');
+    }
+
+    const updated = Array.from(unlockedSet);
+    if (updated.length !== existing.length) {
+      saveUserUnlockedAchievements(uid, updated);
+      if (user && !user.isGuest && isSupabaseConfigured && supabase) {
+        const newlyAdded = updated.filter((id) => !existing.includes(id));
+        if (newlyAdded.length > 0) {
+          void (async () => {
+            try {
+              await supabase!.from('user_achievements').upsert(
+                newlyAdded.map((achievementId) => ({
+                  user_id: uid,
+                  achievement_id: achievementId,
+                  unlocked_at: new Date().toISOString(),
+                })),
+                { onConflict: 'user_id,achievement_id' }
+              );
+            } catch {
+              // Local persistence already stores achievements safely
+            }
+          })();
+        }
+      }
+    }
+  };
+
+  const refreshStats = async (pullRemote = false) => {
     const uid = user?.id || 'guest-student-01';
+
+    if (!user || user.isGuest || !isSupabaseConfigured || !supabase) {
+      if (pullRemote && user && !user.isGuest && !isSupabaseConfigured) {
+        await pullUserSnapshotFromVault(uid);
+      }
+      setGoals(getUserGoals(uid));
+      setDailyStatus(getUserDailyStatus(uid, todayDateStr));
+      const localSims = getUserTwinSimulations(uid);
+      setTwinSimulations(localSims);
+      setAiChatHistory(getUserAIChatHistory(uid));
+      const localAttempts = getUserAttempts(uid);
+      const summary = calculateAnalyticsFromAttempts(localAttempts, uid);
+      setAnalytics(summary);
+      syncUnlockedAchievements(uid, summary, localSims.length);
+      return;
+    }
+
     setGoals(getUserGoals(uid));
     setDailyStatus(getUserDailyStatus(uid, todayDateStr));
     setTwinSimulations(getUserTwinSimulations(uid));
     setAiChatHistory(getUserAIChatHistory(uid));
 
-    if (!user || user.isGuest || !isSupabaseConfigured || !supabase) {
-      const localAttempts = getUserAttempts(uid);
-      setAnalytics(calculateAnalyticsFromAttempts(localAttempts, uid));
-      return;
-    }
-
     try {
-      const [attRes, simRes, goalRes, dailyRes, chatRes] = await Promise.all([
+      const [attRes, simRes, goalRes, dailyRes, chatRes, quizRes, achRes] = await Promise.all([
         supabase
           .from('puzzle_attempts')
           .select('*')
@@ -246,6 +309,16 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           .eq('user_id', uid)
           .order('created_at', { ascending: false })
           .limit(80),
+        supabase
+          .from('quiz_history')
+          .select('*')
+          .eq('user_id', uid)
+          .order('created_at', { ascending: false })
+          .limit(50),
+        supabase
+          .from('user_achievements')
+          .select('achievement_id')
+          .eq('user_id', uid),
       ]);
 
       if (attRes.error) throw attRes.error;
@@ -262,8 +335,33 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         mistakeDetails: row.mistake_details?.note,
       }));
       setUserAttemptsCache(uid, mappedAttempts);
-      setAnalytics(calculateAnalyticsFromAttempts(mappedAttempts, uid));
+      setUserCompletedQuestionIdsCache(
+        uid,
+        Array.from(new Set(mappedAttempts.map((a) => a.puzzleId).filter(Boolean)))
+      );
 
+      if (!quizRes.error && quizRes.data) {
+        const mappedQuizzes: QuizHistoryRecord[] = quizRes.data.map((row: any) => ({
+          id: row.id,
+          topic: row.topic,
+          category: row.category || 'general',
+          score: row.score ?? 0,
+          totalQuestions: row.total_questions ?? 1,
+          percentage: row.percentage ?? 0,
+          difficulty: row.difficulty || 'medium',
+          completedAt: row.created_at || new Date().toISOString(),
+        }));
+        setUserQuizHistoryCache(uid, mappedQuizzes);
+      }
+
+      if (!achRes.error && achRes.data) {
+        const cloudAchIds = achRes.data
+          .map((row: any) => row.achievement_id)
+          .filter(Boolean);
+        saveUserUnlockedAchievements(uid, cloudAchIds);
+      }
+
+      let syncedSimsCount = getUserTwinSimulations(uid).length;
       if (!simRes.error && simRes.data) {
         const mappedSims: TwinSimulationRecord[] = simRes.data.map((row: any) => ({
           id: row.id,
@@ -277,7 +375,12 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }));
         setUserTwinSimulationsCache(uid, mappedSims);
         setTwinSimulations(mappedSims);
+        syncedSimsCount = mappedSims.length;
       }
+
+      const summary = calculateAnalyticsFromAttempts(mappedAttempts, uid);
+      setAnalytics(summary);
+      syncUnlockedAchievements(uid, summary, syncedSimsCount);
 
       if (!goalRes.error && goalRes.data && goalRes.data[0]) {
         const g = goalRes.data[0];
@@ -324,7 +427,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   useEffect(() => {
-    refreshStats();
+    void refreshStats(true);
   }, [user?.id, user?.isGuest]);
 
   const recordAttempt = async (attemptData: Omit<PuzzleAttemptRecord, 'id' | 'completedAt'>) => {
@@ -338,8 +441,42 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     saveUserCompletedQuestionId(uid, attemptData.puzzleId);
     saveUserAttempt(uid, fullAttempt);
 
+    const currentDaily = getUserDailyStatus(uid, todayDateStr);
+    if (!currentDaily.logicalPuzzleCompleted) {
+      const updatedDaily: DailyChallengeStatus = {
+        ...currentDaily,
+        logicalPuzzleCompleted: true,
+      };
+      setDailyStatus(updatedDaily);
+      saveUserDailyStatus(uid, updatedDaily);
+      if (user && !user.isGuest && isSupabaseConfigured && supabase) {
+        try {
+          await supabase.from('daily_challenges').upsert(
+            {
+              user_id: uid,
+              challenge_date: updatedDaily.date,
+              logical_puzzle_completed: updatedDaily.logicalPuzzleCompleted,
+              technical_concept_completed: updatedDaily.technicalConceptCompleted,
+              math_challenge_completed: updatedDaily.mathChallengeCompleted,
+              completed_at: new Date().toISOString(),
+            },
+            { onConflict: 'user_id,challenge_date' }
+          );
+        } catch {
+          // Local cache updated
+        }
+      }
+    }
+
+    const updatedAttempts = getUserAttempts(uid);
+    const updatedSummary = calculateAnalyticsFromAttempts(updatedAttempts, uid);
+    setAnalytics(updatedSummary);
+    syncUnlockedAchievements(uid, updatedSummary, getUserTwinSimulations(uid).length);
+
     if (!user || user.isGuest || !isSupabaseConfigured || !supabase) {
-      await refreshStats();
+      if (user && !user.isGuest && !isSupabaseConfigured) {
+        void pushUserSnapshotToVault(uid);
+      }
       return;
     }
 
@@ -358,7 +495,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } catch (err) {
       console.warn('Supabase puzzle_attempts insert cached locally:', err);
     }
-    await refreshStats();
+    await refreshStats(false);
   };
 
   const recordQuizCompletion = async (quizData: Omit<QuizHistoryRecord, 'id' | 'completedAt'>) => {
@@ -369,7 +506,31 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       completedAt: new Date().toISOString(),
     };
     saveUserQuizHistory(uid, fullRecord);
-    await refreshStats();
+
+    const updatedSummary = calculateAnalyticsFromAttempts(getUserAttempts(uid), uid);
+    setAnalytics(updatedSummary);
+    syncUnlockedAchievements(uid, updatedSummary, getUserTwinSimulations(uid).length);
+
+    if (user && !user.isGuest && isSupabaseConfigured && supabase) {
+      try {
+        const quizAny = fullRecord as any;
+        await supabase.from('quiz_history').insert({
+          user_id: uid,
+          topic: quizAny.topic || 'Concept Quiz',
+          category: quizAny.category || 'general',
+          score: quizAny.score ?? 0,
+          total_questions: quizAny.totalQuestions ?? 1,
+          percentage: quizAny.percentage ?? 0,
+          difficulty: quizAny.difficulty || 'medium',
+        });
+      } catch (err) {
+        console.warn('Supabase quiz_history insert cached locally:', err);
+      }
+    } else if (user && !user.isGuest && !isSupabaseConfigured) {
+      void pushUserSnapshotToVault(uid);
+    }
+
+    await refreshStats(false);
   };
 
   const recordTwinSimulation = async (
@@ -382,7 +543,9 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       savedAt: new Date().toISOString(),
     };
     saveUserTwinSimulation(uid, fullRecord);
-    setTwinSimulations(getUserTwinSimulations(uid));
+    const updatedSims = getUserTwinSimulations(uid);
+    setTwinSimulations(updatedSims);
+    syncUnlockedAchievements(uid, analytics, updatedSims.length);
 
     if (user && !user.isGuest && isSupabaseConfigured && supabase) {
       try {
@@ -398,6 +561,8 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       } catch (err) {
         console.warn('Supabase twin_simulations insert cached locally:', err);
       }
+    } else if (user && !user.isGuest && !isSupabaseConfigured) {
+      void pushUserSnapshotToVault(uid);
     }
   };
 
@@ -426,6 +591,8 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       } catch (err) {
         console.warn('Supabase ai_chat_history insert cached locally:', err);
       }
+    } else if (user && !user.isGuest && !isSupabaseConfigured) {
+      void pushUserSnapshotToVault(uid);
     }
   };
 
@@ -452,6 +619,8 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       } catch (err) {
         console.warn('Supabase user_goals upsert cached locally:', err);
       }
+    } else if (user && !user.isGuest && !isSupabaseConfigured) {
+      void pushUserSnapshotToVault(uid);
     }
   };
 
@@ -482,6 +651,8 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       } catch (err) {
         console.warn('Supabase daily_challenges upsert cached locally:', err);
       }
+    } else if (user && !user.isGuest && !isSupabaseConfigured) {
+      void pushUserSnapshotToVault(uid);
     }
   };
 

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Sparkles, HelpCircle, Lightbulb, AlertTriangle, Loader2, ExternalLink } from 'lucide-react';
 import { exploreConceptAPI, ConceptExplanation } from '../../services/apiClient';
 import { ArenaDifficulty } from '../../services/logicArena/logicArenaCatalog';
+import { useProgress } from '../../context/ProgressContext';
 
 interface AILogicCoachPanelProps {
   gameTitle: string;
@@ -20,6 +21,7 @@ export const AILogicCoachPanel: React.FC<AILogicCoachPanelProps> = ({
   localHints = [],
   onHintUsed,
 }) => {
+  const { recordAIChatEntry } = useProgress();
   const [hintStep, setHintStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -48,6 +50,13 @@ export const AILogicCoachPanel: React.FC<AILogicCoachPanelProps> = ({
         mappedLevel
       );
       setCoachData(res);
+      void recordAIChatEntry({
+        contextEnv: 'logic_coach',
+        question: `[${gameTitle}] ${coachTopic}`,
+        answerSummary: res.concept.simpleExplanation,
+        conceptTitle: res.concept.topic,
+        difficultyLevel: mappedLevel,
+      });
     } catch (err: any) {
       setAiError(err?.message || 'Unable to reach Gemini Logic Coach endpoint.');
     } finally {

@@ -272,6 +272,82 @@ export function getUserProfileCache(userId: string): Partial<UserProfile> | null
   return readJson<Partial<UserProfile> | null>(userKey(userId, 'profile'), null);
 }
 
+export function setUserQuizHistoryCache(userId: string, quizzes: QuizHistoryRecord[]): void {
+  writeJson(userKey(userId, 'quiz_history'), quizzes.slice(0, 100));
+}
+
+export function setUserCompletedQuestionIdsCache(userId: string, ids: string[]): void {
+  writeJson(userKey(userId, 'completed_qids'), ids);
+}
+
+export function getUserUnlockedAchievements(userId: string): string[] {
+  return readJson<string[]>(userKey(userId, 'achievements'), []);
+}
+
+export function saveUserUnlockedAchievements(userId: string, ids: string[]): void {
+  writeJson(userKey(userId, 'achievements'), Array.from(new Set(ids)));
+}
+
+export function setActiveLocalSessionEmail(email: string, profile: UserProfile): void {
+  const normalized = email.trim().toLowerCase();
+  const reg = getLocalAccountsRegistry();
+  reg[normalized] = {
+    id: profile.id,
+    email: normalized,
+    passwordHash: reg[normalized]?.passwordHash || 'server-vault',
+    profile: { ...profile, isGuest: false },
+    createdAt: reg[normalized]?.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+  writeJson(ACCOUNTS_REGISTRY_KEY, reg);
+  writeJson(userKey(profile.id, 'profile'), { ...profile, isGuest: false });
+  localStorage.setItem(ACTIVE_LOCAL_SESSION_KEY, normalized);
+}
+
+export async function pushUserSnapshotToVault(userId: string): Promise<void> {
+  if (!userId || userId === 'guest-student-01') return;
+  try {
+    const payload = {
+      attempts: getUserAttempts(userId),
+      quizHistory: getUserQuizHistory(userId),
+      twinSimulations: getUserTwinSimulations(userId),
+      aiChatHistory: getUserAIChatHistory(userId),
+      goals: getUserGoals(userId),
+      completedQuestionIds: getUserCompletedQuestionIds(userId),
+      achievements: getUserUnlockedAchievements(userId),
+    };
+    await fetch(`/api/user-vault/data/${encodeURIComponent(userId)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    // Offline or backend unavailable — localStorage user store already holds full copy
+  }
+}
+
+export async function pullUserSnapshotFromVault(userId: string): Promise<boolean> {
+  if (!userId || userId === 'guest-student-01') return false;
+  try {
+    const res = await fetch(`/api/user-vault/data/${encodeURIComponent(userId)}`);
+    if (!res.ok) return false;
+    const json = await res.json();
+    const d = json?.data;
+    if (!d) return false;
+    if (Array.isArray(d.attempts)) setUserAttemptsCache(userId, d.attempts);
+    if (Array.isArray(d.quizHistory)) setUserQuizHistoryCache(userId, d.quizHistory);
+    if (Array.isArray(d.twinSimulations)) setUserTwinSimulationsCache(userId, d.twinSimulations);
+    if (Array.isArray(d.aiChatHistory)) setUserAIChatHistoryCache(userId, d.aiChatHistory);
+    if (d.goals) saveUserGoals(userId, d.goals);
+    if (Array.isArray(d.completedQuestionIds)) setUserCompletedQuestionIdsCache(userId, d.completedQuestionIds);
+    if (Array.isArray(d.achievements)) saveUserUnlockedAchievements(userId, d.achievements);
+    if (json.profile) writeJson(userKey(userId, 'profile'), json.profile);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Delete ALL data belonging to a specific userId (leaving all other users intact)
 export function deleteAllDataForUser(userId: string, email?: string): void {
   const prefix = `${USER_KEY_PREFIX}${(userId || '').replace(/[^a-zA-Z0-9_-]/g, '_')}_`;

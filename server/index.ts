@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import { StoryboardSchema } from '../src/types/storyboard';
 import { AIPuzzleQuestionSchema } from '../src/types/puzzles';
 import { z } from 'zod';
+import { registerUserVaultRoutes } from './userVaultRoutes';
 
 dotenv.config();
 
@@ -13,7 +14,8 @@ const GROK_API_KEY = process.env.GROK_API_KEY || '';
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
+registerUserVaultRoutes(app);
 
 // List of allowed educational concept keywords / heuristics
 const EDUCATIONAL_PATTERNS = [
